@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Insurance Claims Analysis Dashboard</title>
+  <style>
+    :root {
+      --bg: #f3f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --navy: #1e3a5f;
+      --blue: #2563eb;
+      --paid: #0f766e;
+      --paid-bg: #ccfbf1;
+      --paid-soft: rgba(15, 118, 110, 0.12);
+      --rejected: #dc2626;
+      --rejected-bg: #fee2e2;
+      --rejected-soft: rgba(220, 38, 38, 0.12);
+      --pending: #d97706;
+      --pending-bg: #fef3c7;
+      --pending-soft: rgba(217, 119, 6, 0.14);
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --heat-low: #dcfce7;
+      --heat-mid: #fef3c7;
+      --heat-high: #fecaca;
+      --heat-severe: #fca5a5;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #263245;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --text-soft: #94a3b8;
+      --navy: #60a5fa;
+      --blue: #60a5fa;
+      --paid: #2dd4bf;
+      --paid-bg: rgba(45, 212, 191, 0.16);
+      --paid-soft: rgba(45, 212, 191, 0.16);
+      --rejected: #f87171;
+      --rejected-bg: rgba(248, 113, 113, 0.18);
+      --rejected-soft: rgba(248, 113, 113, 0.18);
+      --pending: #fbbf24;
+      --pending-bg: rgba(251, 191, 36, 0.16);
+      --pending-soft: rgba(251, 191, 36, 0.16);
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.55);
+      --heat-low: rgba(16, 185, 129, 0.22);
+      --heat-mid: rgba(245, 158, 11, 0.26);
+      --heat-high: rgba(239, 68, 68, 0.32);
+      --heat-severe: rgba(220, 38, 38, 0.48);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 16px 20px 36px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1e3a5f 0%, #0f766e 100%);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      font-size: 12.5px;
+      color: var(--text-soft);
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .badge-pass {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--paid-soft);
+      color: var(--paid);
+      border: 1px solid rgba(15, 118, 110, 0.25);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .badge-pass:hover { transform: translateY(-1px); }
+    .dot-green { width: 7px; height: 7px; border-radius: 50%; background: var(--paid); }
+    .btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+    .btn-primary {
+      background: var(--navy);
+      color: #fff;
+      border-color: transparent;
+    }
+    [data-theme="dark"] .btn-primary { color: #0b1120; }
+    .btn-primary:hover { opacity: 0.92; background: var(--navy); }
+
+    /* Filter Bar */
+    .filters {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 18px;
+      margin-bottom: 14px;
+    }
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .filter-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-soft);
+      margin-right: 2px;
+    }
+    .pill-group {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .pill {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+    .pill:hover { color: var(--text); }
+    .pill.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+    }
+    select, input[type="search"] {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      outline: none;
+    }
+    select:focus, input[type="search"]:focus { border-color: var(--blue); }
+    .filter-summary {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--text-soft);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .active-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .chip button {
+      background: none;
+      border: none;
+      color: var(--text-soft);
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 1px;
+    }
+    .chip button:hover { color: var(--rejected); }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 1200px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 15px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; right: 0;
+      height: 3px;
+      background: var(--accent, var(--navy));
+    }
+    .kpi-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+    .kpi-sub {
+      margin-top: 5px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Insights Strip */
+    .insights-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--blue);
+      border-radius: var(--radius);
+      padding: 10px 15px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 20px;
+      align-items: center;
+    }
+    .insights-bar strong { color: var(--text); }
+    .insight-tag {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--blue);
+    }
+
+    /* Chart Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .grid-equal {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 1024px) {
+      .grid-2, .grid-equal, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .card-subtitle {
+      font-size: 11.5px;
+      color: var(--text-soft);
+      margin-top: 1px;
+    }
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+    /* SVG & Interactive Bars */
+    .chart-wrap { width: 100%; overflow-x: auto; position: relative; }
+    svg text { font-family: inherit; user-select: none; }
+    .clickable { cursor: pointer; }
+    .bar-hover:hover { opacity: 0.84; }
+
+    /* Policy / State Horizontal Bars */
+    .metric-list { display: flex; flex-direction: column; gap: 11px; margin-top: 4px; }
+    .metric-row {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .metric-row:hover { background: var(--surface-2); border-color: var(--border); }
+    .metric-row.selected { background: var(--surface-2); border-color: var(--blue); }
+    .metric-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12.5px;
+      margin-bottom: 5px;
+      gap: 8px;
+    }
+    .metric-name { font-weight: 700; }
+    .metric-stats { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--text-muted); }
+    .dual-bar-track {
+      height: 10px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid var(--border);
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .mini-meta {
+      margin-top: 4px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-soft);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Heatmap */
+    .heatmap-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 5px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .heatmap-table th {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-soft);
+      padding: 4px 2px;
+      text-align: center;
+    }
+    .heatmap-table th.row-head {
+      text-align: left;
+      padding-right: 8px;
+      color: var(--text);
+      font-size: 12px;
+    }
+    .heat-cell {
+      border-radius: 7px;
+      text-align: center;
+      padding: 10px 4px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.1s, border-color 0.12s;
+      color: #0f172a;
+    }
+    [data-theme="dark"] .heat-cell { color: #f8fafc; }
+    .heat-cell:hover { transform: scale(1.04); border-color: var(--text); }
+    .heat-cell.selected { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
+    .heat-cell small { display: block; font-size: 10px; font-weight: 500; opacity: 0.78; margin-top: 1px; }
+
+    /* Table */
+    .table-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .table-scroll {
+      overflow-x: auto;
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    table.data-table th {
+      background: var(--surface-2);
+      color: var(--text-soft);
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+    }
+    table.data-table th:hover { color: var(--text); }
+    table.data-table th.num, table.data-table td.num { text-align: right; }
+    table.data-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    table.data-table tr:last-child td { border-bottom: none; }
+    table.data-table tbody tr:hover { background: var(--surface-2); }
+    .status-pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .status-Paid { background: var(--paid-bg); color: var(--paid); }
+    .status-Rejected { background: var(--rejected-bg); color: var(--rejected); }
+    .status-Pending { background: var(--pending-bg); color: var(--pending); }
+
+    .pagination {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-soft);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Tooltip */
+    #tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.96);
+      color: #f8fafc;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.45;
+      box-shadow: var(--shadow-md);
+      z-index: 9999;
+      opacity: 0;
+      transition: opacity 0.08s ease;
+      max-width: 260px;
+      font-variant-numeric: tabular-nums;
+    }
+    #tooltip .tt-title { font-weight: 700; margin-bottom: 3px; color: #fff; }
+    #tooltip .tt-row { display: flex; justify-content: space-between; gap: 14px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      place-items: center;
+      padding: 20px;
+      z-index: 10000;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 20px 22px;
+      box-shadow: var(--shadow-md);
+    }
+    .modal h2 { font-size: 16px; margin-bottom: 4px; }
+    .modal p.lead { font-size: 12.5px; color: var(--text-soft); margin-bottom: 12px; }
+    .audit-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .audit-table th, .audit-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .audit-table th { font-size: 11px; text-transform: uppercase; color: var(--text-soft); }
+    .pass-chip {
+      background: var(--paid-bg); color: var(--paid);
+      padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 11px;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-soft);
+      font-size: 13px;
+    }
+    footer {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--text-soft);
+      margin-top: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">IC</div>
+        <div>
+          <h1>Insurance Claims Analysis Dashboard</h1>
+          <p>Interactive FY 2025 Portfolio &middot; 2,000 Claims &middot; 4 Policy Categories &middot; 6 States</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="badge-pass" id="openAuditBtn" title="View SQL & Excel Data Validation Audit">
+          <span class="dot-green"></span> 10/10 SQL Checks PASS
+        </button>
+        <button class="btn" id="themeBtn" title="Toggle light/dark theme">Dark Mode</button>
+        <button class="btn btn-primary" id="resetBtn">Reset Filters</button>
+      </div>
+    </header>
+
+    <section class="filters" aria-label="Dashboard slicers">
+      <div class="filter-group">
+        <span class="filter-label">Quarter</span>
+        <div class="pill-group" id="quarterPills">
+          <button class="pill active" data-q="ALL">All</button>
+          <button class="pill" data-q="Q1">Q1</button>
+          <button class="pill" data-q="Q2">Q2</button>
+          <button class="pill" data-q="Q3">Q3</button>
+          <button class="pill" data-q="Q4">Q4</button>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-label">Policy</span>
+        <select id="policySelect"><option value="ALL">All Policies</option></select>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-label">State</span>
+        <select id="stateSelect"><option value="ALL">All States</option></select>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-label">Month</span>
+        <select id="monthSelect"><option value="ALL">All Months</option></select>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-label">Status</span>
+        <div class="pill-group" id="statusPills">
+          <button class="pill active" data-s="ALL">All</button>
+          <button class="pill" data-s="Paid">Paid</button>
+          <button class="pill" data-s="Rejected">Rejected</button>
+          <button class="pill" data-s="Pending">Pending</button>
+        </div>
+      </div>
+
+      <div class="filter-summary">
+        <span id="filterCount">Showing 2,000 of 2,000 claims</span>
+      </div>
+    </section>
+
+    <div class="active-chips" id="activeChips"></div>
+
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <section class="insights-bar" id="insightsBar"></section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Monthly Claim Volume &amp; Trend</div>
+            <div class="card-subtitle">Stacked claim count by status with overlay trend line (click a month to filter)</div>
+          </div>
+          <div class="pill-group" id="trendLineToggle">
+            <button class="pill active" data-mode="claimed">Claimed &#8377;</button>
+            <button class="pill" data-mode="paid">Paid &#8377;</button>
+            <button class="pill" data-mode="rejRes">Resolved Rej %</button>
+          </div>
+        </div>
+        <div class="chart-wrap" id="monthlyChart"></div>
+        <div class="legend-row" id="monthlyLegend"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Policy-wise Rejection Patterns</div>
+            <div class="card-subtitle">All-claims rejection % vs resolved-only % (click to cross-filter)</div>
+          </div>
+          <div class="pill-group" id="policyRateMode">
+            <button class="pill active" data-pm="all">All %</button>
+            <button class="pill" data-pm="resolved">Resolved %</button>
+          </div>
+        </div>
+        <div class="metric-list" id="policyChart"></div>
+      </div>
+    </section>
+
+    <section class="grid-equal">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Regional (State) Comparison</div>
+            <div class="card-subtitle">Click any state to filter dashboard visuals</div>
+          </div>
+          <select id="stateMetricSelect" aria-label="State chart metric">
+            <option value="rejAll">Rejection Rate (All %)</option>
+            <option value="rejRes">Rejection Rate (Resolved %)</option>
+            <option value="claimed">Total Claimed (&#8377;)</option>
+            <option value="paid">Total Paid (&#8377;)</option>
+            <option value="payout">Payout Ratio (%)</option>
+            <option value="count">Claim Volume</option>
+          </select>
+        </div>
+        <div class="metric-list" id="stateChart"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Policy &times; State Rejection Heatmap</div>
+            <div class="card-subtitle">Click any cell to cross-filter Policy &amp; State together</div>
+          </div>
+          <div class="pill-group" id="heatmapMode">
+            <button class="pill active" data-hm="all">All %</button>
+            <button class="pill" data-hm="resolved">Resolved %</button>
+          </div>
+        </div>
+        <div class="chart-wrap" id="heatmapChart"></div>
+        <div class="legend-row">
+          <span class="legend-item"><span class="swatch" style="background:var(--heat-low)"></span> &lt; 15%</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--heat-mid)"></span> 15–22%</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--heat-high)"></span> 22–30%</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--heat-severe)"></span> 30%+</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-3">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Claim Status Breakdown</div>
+            <div class="card-subtitle">Click a status slice to filter</div>
+          </div>
+        </div>
+        <div class="chart-wrap" id="statusDonut"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Claim Size Distribution &amp; Payout Mix</div>
+            <div class="card-subtitle">Claim counts and rejection rate across value bands (INR)</div>
+          </div>
+        </div>
+        <div class="chart-wrap" id="bandChart"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Claims Explorer</div>
+          <div class="card-subtitle">Click column headers to sort &middot; Search by Claim ID, Policy, State, or Status</div>
+        </div>
+        <div class="table-controls">
+          <input type="search" id="searchInput" placeholder="Search Claim ID (e.g. C0144)..." />
+          <button class="btn" id="exportCsvBtn">Export Filtered CSV</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr id="tableHead">
+              <th data-col="0">Claim ID</th>
+              <th data-col="1">Date</th>
+              <th data-col="3">State</th>
+              <th data-col="4">Policy</th>
+              <th data-col="5">Status</th>
+              <th data-col="6" class="num">Claimed (&#8377;)</th>
+              <th data-col="7" class="num">Paid (&#8377;)</th>
+              <th data-col="8" class="num">Settlement %</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <span id="pageInfo"></span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn" id="prevPage">Prev</button>
+          <button class="btn" id="nextPage">Next</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Data Source: <code>Claims.csv</code> (2,000 synthetic claims, FY 2025) &middot; Offline self-contained HTML preview matching the SQL &amp; Power BI DAX model.
+    </footer>
+  </div>
+
+  <div id="tooltip" role="tooltip"></div>
+
+  <div class="modal-backdrop" id="auditModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+        <div>
+          <h2>SQL &amp; Excel Data Validation Audit</h2>
+          <p class="lead">Results from running <code>sql/02_data_cleaning_validation.sql</code> against all 2,000 rows of <code>Claims.csv</code>.</p>
+        </div>
+        <button class="btn" id="closeAuditBtn">Close</button>
+      </div>
+      <table class="audit-table">
+        <thead>
+          <tr><th>Validation Rule</th><th>Issues Found</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>01. Null or blank fields across all 8 columns</td><td>0</td><td><span class="pass-chip">PASS</span></td></tr>
+          <tr><td>02. Duplicate ClaimID values</td><td>0</td><td><span class="pass-chip">PASS</span></td></tr>
+          <tr><td>03. Leading / trailing whitespace issues</td><td>0</td><td><span class="pass-chip">PASS</span></td></tr>
+          <tr><td>04. YearMonth mismatch vs ClaimDate prefix</td><td>0</td><td><span class="pass-chip">PASS</span></td></tr>
+          <tr><td>05. Invalid Status domain (expected Paid/Rejected/Pending)</td><td>0</td><td><span class="pass-chip">PASS</span></td></tr>
+          <tr><td>06. Non-positive ClaimedINR (&le; 0)</td><td>0</td><td><span class="pass-chip">PASS</span></td></tr>
+          <tr><td>07. Negative PaidINR or PaidINR &gt; ClaimedINR</td><td>0</td><td><span class="pass-chip">PASS</span></td></tr>
+          <tr><td>08. Paid status with PaidINR = 0</td><td>0</td><td><span class="pass-chip">PASS</span></td></tr>
+          <tr><td>09. Rejected/Pending status with PaidINR &gt; 0</td><td>0</td><td><span class="pass-chip">PASS</span></td></tr>
+          <tr><td>10. Paid settlement ratio outside 65%–100%</td><td>0</td><td><span class="pass-chip">PASS</span></td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:12px;font-size:12px;color:var(--text-muted);">
+        <strong>Outlier Note:</strong> 105 claims exceed the IQR upper fence (~&#8377;2.86 L–&#8377;2.87 L), all belonging to <strong>Home</strong> insurance (max &#8377;3,48,300). These are legitimate high-value property claims and are retained in KPIs.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const RAW = {"states":["Delhi","Gujarat","Karnataka","Maharashtra","Rajasthan","Tamil Nadu"],"policies":["Health","Home","Motor","Travel"],"statuses":["Paid","Rejected","Pending"],"rows":[["C0001","2025-04-27","2025-04",4,1,0,158700,106329],["C0002","2025-02-13","2025-02",5,2,1,55600,0],["C0003","2025-04-18","2025-04",0,3,0,8100,7209],["C0004","2025-09-11","2025-09",1,2,0,87400,57684],["C0005","2025-12-25","2025-12",0,1,0,218000,156960],["C0006","2025-12-06","2025-12",3,1,2,44700,0],["C0007","2025-07-17","2025-07",2,3,1,16000,0],["C0008","2025-05-01","2025-05",5,0,1,106900,0],["C0009","2025-04-17","2025-04",3,2,0,18100,17376],["C0010","2025-12-26","2025-12",5,2,2,35300,0],["C0011","2025-08-22","2025-08",0,3,0,34200,24966],["C0012","2025-03-23","2025-03",4,0,0,113900,99093],["C0013","2025-11-26","2025-11",2,3,1,56500,0],["C0014","2025-03-18","2025-03",4,1,0,221500,152835],["C0015","2025-09-17","2025-09",3,2,0,75400,62582],["C0016","2025-06-25","2025-06",2,2,0,59600,53044],["C0017","2025-06-02","2025-06",3,3,1,22900,0],["C0018","2025-03-27","2025-03",1,0,2,46300,0],["C0019","2025-06-03","2025-06",0,0,1,7700,0],["C0020","2025-06-25","2025-06",1,2,1,94200,0],["C0021","2025-07-29","2025-07",5,3,0,46600,32154],["C0022","2025-05-28","2025-05",3,0,0,11900,11662],["C0023","2025-09-27","2025-09",5,1,1,67900,0],["C0024","2025-09-07","2025-09",1,2,0,17800,15308],["C0025","2025-07-17","2025-07",2,0,0,157300,138424],["C0026","2025-01-02","2025-01",5,3,0,26500,17755],["C0027","2025-10-24","2025-10",0,2,0,41400,38502],["C0028","2025-03-03","2025-03",0,0,0,46000,43700],["C0029","2025-03-21","2025-03",4,3,0,17400,16182],["C0030","2025-11-28","2025-11",3,2,0,95000,90250],["C0031","2025-10-16","2025-10",3,3,0,41900,32263],["C0032","2025-01-26","2025-01",4,3,0,16400,10660],["C0033","2025-12-29","2025-12",0,0,0,139100,136318],["C0034","2025-02-17","2025-02",5,2,0,107700,95853],["C0035","2025-09-24","2025-09",2,2,0,6300,4410],["C0036","2025-06-14","2025-06",3,3,0,27900,27900],["C0037","2025-08-03","2025-08",2,1,1,335400,0],["C0038","2025-09-22","2025-09",2,1,1,261000,0],["C0039","2025-06-01","2025-06",0,0,0,45000,37800],["C0040","2025-04-16","2025-04",4,1,0,167600,164248],["C0041","2025-12-20","2025-12",5,1,1,341200,0],["C0042","2025-07-05","2025-07",5,3,0,25000,24250],["C0043","2025-02-11","2025-02",4,1,0,71900,58958],["C0044","2025-08-03","2025-08",2,0,1,132900,0],["C0045","2025-05-30","2025-05",2,1,1,334400,0],["C0046","2025-05-22","2025-05",1,3,0,30000,29100],["C0047","2025-08-23","2025-08",5,2,1,52900,0],["C0048","2025-09-26","2025-09",3,2,0,80300,57816],["C0049","2025-07-18","2025-07",5,0,0,139000,127880],["C0050","2025-01-24","2025-01",4,2,0,9500,7695],["C0051","2025-02-14","2025-02",4,0,0,99700,82751],["C0052","2025-10-17","2025-10",4,0,0,30800,21252],["C0053","2025-06-13","2025-06",1,0,1,176100,0],["C0054","2025-12-01","2025-12",1,1,0,344300,230681],["C0055","2025-11-04","2025-11",2,1,0,96000,81600],["C0056","2025-02-03","2025-02",2,0,0,192600,177192],["C0057","2025-03-23","2025-03",1,2,1,57200,0],["C0058","2025-08-09","2025-08",3,0,0,25400,21082],["C0059","2025-04-01","2025-04",3,1,0,311900,212092],["C0060","2025-10-12","2025-10",2,2,0,39900,33117],["C0061","2025-05-05","2025-05",3,3,0,16300,11899],["C0062","2025-03-09","2025-03",1,2,0,71900,53925],["C0063","2025-03-11","2025-03",0,3,1,11200,0],["C0064","2025-10-27","2025-10",0,1,1,174900,0],["C0065","2025-10-24","2025-10",4,1,0,288400,276864],["C0066","2025-07-07","2025-07",0,2,0,68200,49786],["C0067","2025-05-22","2025-05",5,3,0,56800,47144],["C0068","2025-04-22","2025-04",4,3,1,18800,0],["C0069","2025-09-01","2025-09",3,0,0,64600,56848],["C0070","2025-09-17","2025-09",3,1,0,147100,108854],["C0071","2025-12-19","2025-12",0,0,2,21300,0],["C0072","2025-10-24","2025-10",5,2,0,92100,65391],["C0073","2025-07-10","2025-07",2,0,0,128100,111447],["C0074","2025-02-24","2025-02",1,1,0,271300,217040],["C0075","2025-09-02","2025-09",2,1,0,241000,221720],["C0076","2025-07-11","2025-07",4,0,0,155400,132090],["C0077","2025-02-01","2025-02",0,0,0,52600,46288],["C0078","2025-09-01","2025-09",2,2,0,66700,44022],["C0079","2025-08-14","2025-08",0,1,0,244200,202686],["C0080","2025-05-29","2025-05",4,3,0,55900,39130],["C0081","2025-09-13","2025-09",4,3,0,39900,28329],["C0082","2025-07-05","2025-07",0,3,0,42000,32760],["C0083","2025-10-07","2025-10",3,2,0,34900,24430],["C0084","2025-10-08","2025-10",0,1,0,94100,76221],["C0085","2025-04-12","2025-04",4,0,0,7800,6084],["C0086","2025-06-12","2025-06",4,1,2,16400,0],["C0087","2025-01-09","2025-01",3,2,0,66900,44823],["C0088","2025-04-20","2025-04",0,1,1,134700,0],["C0089","2025-05-01","2025-05",3,0,2,183000,0],["C0090","2025-09-22","2025-09",4,2,1,103600,0],["C0091","2025-08-04","2025-08",3,0,0,92000,68080],["C0092","2025-12-03","2025-12",3,1,0,249600,202176],["C0093","2025-07-29","2025-07",0,2,0,10600,9010],["C0094","2025-12-23","2025-12",4,2,0,51100,42924],["C0095","2025-05-15","2025-05",3,1,0,218900,197010],["C0096","2025-04-17","2025-04",4,2,0,43700,41952],["C0097","2025-03-21","2025-03",3,1,0,102800,94576],["C0098","2025-06-27","2025-06",2,3,1,52400,0],["C0099","2025-11-13","2025-11",1,2,0,38900,38122],["C0100","2025-06-22","2025-06",1,2,0,118700,109204],["C0101","2025-12-13","2025-12",5,2,1,74100,0],["C0102","2025-05-17","2025-05",5,0,0,96000,71040],["C0103","2025-12-05","2025-12",2,2,2,86400,0],["C0104","2025-07-24","2025-07",3,1,0,319900,284711],["C0105","2025-12-14","2025-12",0,3,1,47100,0],["C0106","2025-06-23","2025-06",4,2,0,8300,8051],["C0107","2025-06-13","2025-06",5,1,0,293800,208598],["C0108","2025-11-10","2025-11",0,2,0,28300,23206],["C0109","2025-02-11","2025-02",3,0,0,45600,31008],["C0110","2025-06-21","2025-06",0,1,0,162500,121875],["C0111","2025-09-09","2025-09",3,1,1,262500,0],["C0112","2025-09-02","2025-09",5,3,1,30200,0],["C0113","2025-12-08","2025-12",4,0,2,110200,0],["C0114","2025-07-25","2025-07",4,3,0,58500,43875],["C0115","2025-03-02","2025-03",5,2,0,72500,71775],["C0116","2025-07-24","2025-07",2,0,0,96400,72300],["C0117","2025-07-02","2025-07",0,1,0,221600,181712],["C0118","2025-02-06","2025-02",4,2,1,118000,0],["C0119","2025-08-30","2025-08",1,3,1,34100,0],["C0120","2025-09-02","2025-09",2,0,0,138400,95496],["C0121","2025-04-03","2025-04",1,3,0,15300,11628],["C0122","2025-09-06","2025-09",1,1,0,237800,221154],["C0123","2025-05-08","2025-05",2,3,0,8000,5760],["C0124","2025-09-27","2025-09",0,3,0,9000,7920],["C0125","2025-05-11","2025-05",0,1,0,48500,44620],["C0126","2025-10-18","2025-10",1,3,1,15200,0],["C0127","2025-01-15","2025-01",2,1,0,56600,55468],["C0128","2025-12-20","2025-12",0,3,2,16300,0],["C0129","2025-12-13","2025-12",4,3,2,17900,0],["C0130","2025-04-04","2025-04",5,2,0,95900,95900],["C0131","2025-12-08","2025-12",3,2,2,48300,0],["C0132","2025-06-20","2025-06",5,1,1,40400,0],["C0133","2025-06-13","2025-06",0,3,0,35700,23205],["C0134","2025-10-31","2025-10",3,0,0,189600,142200],["C0135","2025-11-26","2025-11",5,2,0,106200,94518],["C0136","2025-02-15","2025-02",0,3,2,34500,0],["C0137","2025-08-15","2025-08",4,3,0,49600,39184],["C0138","2025-06-08","2025-06",4,0,1,191200,0],["C0139","2025-02-22","2025-02",2,0,1,119600,0],["C0140","2025-11-29","2025-11",4,3,1,6200,0],["C0141","2025-07-09","2025-07",5,0,0,138200,95358],["C0142","2025-10-07","2025-10",3,3,0,10300,7313],["C0143","2025-06-13","2025-06",2,2,1,56100,0],["C0144","2025-07-01","2025-07",4,1,0,348300,268191],["C0145","2025-09-18","2025-09",0,2,0,62500,41250],["C0146","2025-04-09","2025-04",2,0,0,28000,20720],["C0147","2025-09-14","2025-09",2,1,2,97600,0],["C0148","2025-07-02","2025-07",5,3,0,59000,50150],["C0149","2025-11-21","2025-11",2,1,0,70400,46464],["C0150","2025-09-28","2025-09",2,0,0,132600,132600],["C0151","2025-03-14","2025-03",3,1,0,227400,166002],["C0152","2025-12-23","2025-12",5,0,0,152600,111398],["C0153","2025-06-30","2025-06",4,1,0,186900,151389],["C0154","2025-06-27","2025-06",1,1,1,296800,0],["C0155","2025-07-06","2025-07",4,3,2,50500,0],["C0156","2025-04-28","2025-04",2,1,0,342800,222820],["C0157","2025-05-28","2025-05",3,1,0,211800,137670],["C0158","2025-10-25","2025-10",4,3,2,46100,0],["C0159","2025-12-25","2025-12",1,2,1,7900,0],["C0160","2025-11-17","2025-11",2,0,0,186600,186600],["C0161","2025-11-20","2025-11",1,2,0,82000,78720],["C0162","2025-08-21","2025-08",5,1,0,171000,157320],["C0163","2025-09-09","2025-09",2,0,0,177200,163024],["C0164","2025-09-13","2025-09",4,3,2,11300,0],["C0165","2025-04-12","2025-04",2,2,0,37700,30160],["C0166","2025-05-15","2025-05",2,1,0,332900,266320],["C0167","2025-08-03","2025-08",0,3,0,59900,51514],["C0168","2025-02-01","2025-02",1,3,1,28400,0],["C0169","2025-07-03","2025-07",1,2,0,37800,25704],["C0170","2025-12-10","2025-12",3,3,0,58400,42632],["C0171","2025-12-06","2025-12",4,1,0,125400,119130],["C0172","2025-02-10","2025-02",5,1,0,45500,44590],["C0173","2025-05-17","2025-05",1,0,0,156900,106692],["C0174","2025-11-25","2025-11",4,0,0,76000,62320],["C0175","2025-03-12","2025-03",4,0,0,184500,138375],["C0176","2025-07-27","2025-07",0,0,1,9900,0],["C0177","2025-07-08","2025-07",2,3,1,28200,0],["C0178","2025-10-30","2025-10",5,3,0,39300,35763],["C0179","2025-03-10","2025-03",1,1,0,180900,155574],["C0180","2025-04-09","2025-04",1,3,0,10600,8904],["C0181","2025-06-15","2025-06",3,1,0,172500,158700],["C0182","2025-01-17","2025-01",3,2,0,51700,49115],["C0183","2025-11-12","2025-11",0,2,2,42300,0],["C0184","2025-12-31","2025-12",2,0,0,168900,140187],["C0185","2025-01-26","2025-01",5,1,0,37900,31836],["C0186","2025-08-26","2025-08",1,2,0,54300,50499],["C0187","2025-06-08","2025-06",5,0,0,178500,144585],["C0188","2025-07-28","2025-07",2,0,0,33200,30212],["C0189","2025-12-17","2025-12",0,1,0,330600,317376],["C0190","2025-09-19","2025-09",0,0,0,174800,148580],["C0191","2025-08-03","2025-08",3,1,0,122400,97920],["C0192","2025-02-07","2025-02",5,1,0,35800,24344],["C0193","2025-03-12","2025-03",5,0,0,184500,143910],["C0194","2025-09-26","2025-09",3,3,0,50700,42081],["C0195","2025-10-15","2025-10",5,1,0,129400,120342],["C0196","2025-06-29","2025-06",0,1,1,124800,0],["C0197","2025-06-02","2025-06",3,0,0,153900,121581],["C0198","2025-12-21","2025-12",1,3,1,27100,0],["C0199","2025-11-11","2025-11",0,0,2,41100,0],["C0200","2025-08-18","2025-08",2,2,0,55600,50596],["C0201","2025-11-11","2025-11",3,3,0,7900,7426],["C0202","2025-02-25","2025-02",3,2,0,77700,71484],["C0203","2025-05-22","2025-05",4,0,0,12500,9500],["C0204","2025-07-31","2025-07",3,1,0,30500,29585],["C0205","2025-01-04","2025-01",1,2,0,102100,94953],["C0206","2025-03-08","2025-03",0,1,0,197400,161868],["C0207","2025-06-12","2025-06",3,1,0,242100,188838],["C0208","2025-03-25","2025-03",2,3,0,35800,30072],["C0209","2025-01-22","2025-01",1,2,0,101200,94116],["C0210","2025-08-08","2025-08",0,2,1,45200,0],["C0211","2025-06-11","2025-06",5,1,0,22000,16940],["C0212","2025-10-17","2025-10",1,3,1,57400,0],["C0213","2025-08-27","2025-08",3,0,0,130400,84760],["C0214","2025-03-01","2025-03",1,2,0,59700,39999],["C0215","2025-08-03","2025-08",2,2,0,107300,90132],["C0216","2025-07-28","2025-07",0,2,0,10400,10192],["C0217","2025-06-03","2025-06",2,0,0,88500,83190],["C0218","2025-05-15","2025-05",3,0,1,95300,0],["C0219","2025-01-22","2025-01",1,3,0,59100,50826],["C0220","2025-12-21","2025-12",2,2,0,32000,24000],["C0221","2025-02-12","2025-02",0,0,0,112100,77349],["C0222","2025-09-28","2025-09",1,0,1,76700,0],["C0223","2025-09-10","2025-09",4,2,0,30800,23100],["C0224","2025-10-14","2025-10",2,1,0,325200,217884],["C0225","2025-10-08","2025-10",0,1,0,32800,31488],["C0226","2025-06-19","2025-06",5,2,0,34500,30705],["C0227","2025-09-11","2025-09",0,2,0,118600,77090],["C0228","2025-11-01","2025-11",4,1,0,151700,147149],["C0229","2025-10-15","2025-10",4,0,0,157000,111470],["C0230","2025-04-20","2025-04",0,0,0,144400,109744],["C0231","2025-06-01","2025-06",3,0,0,122600,121374],["C0232","2025-01-22","2025-01",3,3,0,18500,13320],["C0233","2025-08-21","2025-08",2,2,2,89900,0],["C0234","2025-09-05","2025-09",5,3,0,37100,35245],["C0235","2025-03-21","2025-03",1,1,0,169800,115464],["C0236","2025-02-09","2025-02",0,3,0,46000,45080],["C0237","2025-06-15","2025-06",5,2,0,14800,10508],["C0238","2025-05-29","2025-05",5,0,0,128300,97508],["C0239","2025-10-03","2025-10",4,3,0,25700,25443],["C0240","2025-05-08","2025-05",5,2,0,49800,41832],["C0241","2025-07-01","2025-07",2,2,0,39700,30172],["C0242","2025-09-27","2025-09",1,1,0,44500,30260],["C0243","2025-11-05","2025-11",4,3,0,11700,9594],["C0244","2025-03-11","2025-03",1,1,0,323000,287470],["C0245","2025-08-11","2025-08",4,0,0,26600,21546],["C0246","2025-10-03","2025-10",4,3,1,55900,0],["C0247","2025-12-27","2025-12",2,2,0,36000,27000],["C0248","2025-01-03","2025-01",5,1,0,114400,108680],["C0249","2025-09-02","2025-09",4,3,1,16200,0],["C0250","2025-05-09","2025-05",1,3,2,20100,0],["C0251","2025-10-20","2025-10",1,3,0,6300,4662],["C0252","2025-10-23","2025-10",4,1,1,32100,0],["C0253","2025-02-08","2025-02",5,0,0,106300,94607],["C0254","2025-03-24","2025-03",4,3,0,37200,34224],["C0255","2025-08-31","2025-08",5,1,1,281000,0],["C0256","2025-12-06","2025-12",1,0,2,180400,0],["C0257","2025-05-13","2025-05",1,1,0,257500,213725],["C0258","2025-05-29","2025-05",1,0,1,52600,0],["C0259","2025-04-05","2025-04",5,1,1,172500,0],["C0260","2025-05-13","2025-05",5,0,0,21200,20140],["C0261","2025-07-26","2025-07",3,0,0,40800,32640],["C0262","2025-02-04","2025-02",1,2,0,113300,105369],["C0263","2025-04-08","2025-04",3,1,0,16800,14448],["C0264","2025-08-29","2025-08",2,1,0,232200,176472],["C0265","2025-01-24","2025-01",4,0,0,119700,99351],["C0266","2025-04-29","2025-04",3,1,2,292600,0],["C0267","2025-04-20","2025-04",4,1,0,314000,207240],["C0268","2025-09-14","2025-09",1,0,0,145800,116640],["C0269","2025-03-06","2025-03",3,1,0,193800,127908],["C0270","2025-08-25","2025-08",3,0,0,130000,107900],["C0271","2025-12-19","2025-12",5,0,0,181800,170892],["C0272","2025-10-13","2025-10",0,1,0,240900,238491],["C0273","2025-11-24","2025-11",3,2,2,61700,0],["C0274","2025-10-14","2025-10",3,2,0,67800,54918],["C0275","2025-04-09","2025-04",3,3,0,48800,34160],["C0276","2025-05-07","2025-05",1,2,0,108400,70460],["C0277","2025-10-31","2025-10",5,3,1,31700,0],["C0278","2025-06-05","2025-06",4,2,0,87600,77088],["C0279","2025-06-19","2025-06",2,3,0,43500,31320],["C0280","2025-02-03","2025-02",3,0,0,170500,127875],["C0281","2025-03-29","2025-03",3,0,0,108400,79132],["C0282","2025-05-04","2025-05",0,2,1,35900,0],["C0283","2025-02-09","2025-02",2,1,2,226100,0],["C0284","2025-10-08","2025-10",5,0,0,172500,158700],["C0285","2025-02-22","2025-02",1,1,1,119400,0],["C0286","2025-09-18","2025-09",0,1,1,131900,0],["C0287","2025-01-31","2025-01",5,1,0,305800,272162],["C0288","2025-02-12","2025-02",0,3,1,16000,0],["C0289","2025-02-14","2025-02",4,0,0,168300,158202],["C0290","2025-02-14","2025-02",5,0,0,180700,175279],["C0291","2025-11-04","2025-11",2,0,0,163300,160034],["C0292","2025-04-26","2025-04",4,1,1,95900,0],["C0293","2025-04-15","2025-04",2,1,2,338200,0],["C0294","2025-05-09","2025-05",2,3,0,14000,12740],["C0295","2025-04-04","2025-04",1,1,0,62900,45917],["C0296","2025-01-11","2025-01",2,0,0,121800,80388],["C0297","2025-06-21","2025-06",0,0,0,26700,21627],["C0298","2025-04-02","2025-04",2,2,0,7100,6177],["C0299","2025-08-06","2025-08",4,1,0,183200,150224],["C0300","2025-02-13","2025-02",4,0,0,81600,75072],["C0301","2025-01-22","2025-01",3,1,0,240600,166014],["C0302","2025-01-19","2025-01",1,3,0,48300,33810],["C0303","2025-09-13","2025-09",4,1,0,77100,50886],["C0304","2025-01-01","2025-01",2,3,1,38200,0],["C0305","2025-02-12","2025-02",5,2,0,117700,107107],["C0306","2025-03-27","2025-03",4,0,0,85600,72760],["C0307","2025-05-09","2025-05",1,1,0,69200,49824],["C0308","2025-06-20","2025-06",4,0,0,114900,109155],["C0309","2025-08-25","2025-08",2,1,0,37800,32130],["C0310","2025-06-16","2025-06",3,1,0,317300,317300],["C0311","2025-12-28","2025-12",1,3,2,36700,0],["C0312","2025-05-25","2025-05",1,3,0,29600,21016],["C0313","2025-07-07","2025-07",5,1,0,169000,153790],["C0314","2025-04-25","2025-04",4,2,0,11500,11385],["C0315","2025-10-13","2025-10",1,1,0,86000,83420],["C0316","2025-09-14","2025-09",0,2,0,55500,51615],["C0317","2025-12-22","2025-12",0,2,0,38000,36860],["C0318","2025-02-19","2025-02",2,0,0,53200,46816],["C0319","2025-04-23","2025-04",1,0,0,143300,117506],["C0320","2025-09-11","2025-09",5,1,0,346700,266959],["C0321","2025-02-02","2025-02",0,0,1,123300,0],["C0322","2025-11-08","2025-11",0,3,2,35300,0],["C0323","2025-02-10","2025-02",4,0,0,39000,38220],["C0324","2025-10-18","2025-10",2,0,0,53700,44571],["C0325","2025-09-16","2025-09",2,0,0,157900,150005],["C0326","2025-03-22","2025-03",5,0,0,86200,65512],["C0327","2025-03-17","2025-03",3,0,0,13700,11645],["C0328","2025-12-21","2025-12",1,3,2,32300,0],["C0329","2025-03-05","2025-03",2,3,0,14800,14208],["C0330","2025-08-30","2025-08",4,0,0,33700,31341],["C0331","2025-02-13","2025-02",0,2,0,36000,29880],["C0332","2025-11-22","2025-11",1,0,2,32200,0],["C0333","2025-04-28","2025-04",4,3,1,32800,0],["C0334","2025-03-14","2025-03",3,0,0,72000,66960],["C0335","2025-01-22","2025-01",5,1,0,118300,115934],["C0336","2025-05-20","2025-05",0,1,0,190800,173628],["C0337","2025-01-09","2025-01",4,0,0,184700,155148],["C0338","2025-11-01","2025-11",4,0,1,197200,0],["C0339","2025-01-02","2025-01",0,3,1,13400,0],["C0340","2025-09-27","2025-09",2,0,0,120200,82938],["C0341","2025-09-19","2025-09",3,1,0,48300,41538],["C0342","2025-09-23","2025-09",0,2,1,96900,0],["C0343","2025-04-23","2025-04",2,3,0,24200,23716],["C0344","2025-12-03","2025-12",3,3,2,46800,0],["C0345","2025-02-19","2025-02",5,3,0,23000,18400],["C0346","2025-12-26","2025-12",4,0,2,64400,0],["C0347","2025-03-13","2025-03",2,1,1,109400,0],["C0348","2025-09-03","2025-09",1,0,0,149400,110556],["C0349","2025-10-04","2025-10",3,1,0,11200,9072],["C0350","2025-08-22","2025-08",0,0,0,183200,163048],["C0351","2025-03-05","2025-03",0,0,0,22100,15912],["C0352","2025-08-18","2025-08",1,1,0,181000,119460],["C0353","2025-03-03","2025-03",2,3,0,21500,14190],["C0354","2025-05-27","2025-05",3,1,0,89800,65554],["C0355","2025-07-03","2025-07",2,0,0,130600,111010],["C0356","2025-08-22","2025-08",5,0,0,115600,114444],["C0357","2025-04-14","2025-04",3,0,0,117700,81213],["C0358","2025-09-23","2025-09",2,0,0,133800,128448],["C0359","2025-11-30","2025-11",5,3,1,24300,0],["C0360","2025-06-01","2025-06",5,1,0,256700,231030],["C0361","2025-06-08","2025-06",5,2,0,59900,49118],["C0362","2025-05-11","2025-05",2,3,0,7700,5159],["C0363","2025-06-03","2025-06",3,0,0,138600,123354],["C0364","2025-05-29","2025-05",5,2,0,88400,63648],["C0365","2025-10-31","2025-10",2,2,0,88300,71523],["C0366","2025-12-19","2025-12",5,0,0,154000,127820],["C0367","2025-07-06","2025-07",3,3,0,57500,51750],["C0368","2025-04-24","2025-04",1,1,0,152500,105225],["C0369","2025-05-13","2025-05",3,2,0,11700,10179],["C0370","2025-05-21","2025-05",0,1,1,88000,0],["C0371","2025-01-26","2025-01",1,2,1,60000,0],["C0372","2025-11-23","2025-11",5,2,0,94600,64328],["C0373","2025-08-25","2025-08",4,3,1,12300,0],["C0374","2025-11-24","2025-11",4,0,0,93400,84994],["C0375","2025-11-13","2025-11",2,2,0,52400,36680],["C0376","2025-01-08","2025-01",1,1,1,238800,0],["C0377","2025-12-26","2025-12",5,3,0,33800,31096],["C0378","2025-12-27","2025-12",0,3,0,49500,42075],["C0379","2025-02-08","2025-02",2,0,0,93100,93100],["C0380","2025-10-15","2025-10",0,3,0,13800,10626],["C0381","2025-06-18","2025-06",2,2,0,14500,11600],["C0382","2025-12-06","2025-12",4,1,2,254500,0],["C0383","2025-11-17","2025-11",3,2,0,80800,54136],["C0384","2025-09-10","2025-09",0,3,0,42100,39995],["C0385","2025-08-08","2025-08",3,1,0,307700,240006],["C0386","2025-02-12","2025-02",5,3,0,16900,13351],["C0387","2025-01-08","2025-01",1,1,0,320100,278487],["C0388","2025-05-27","2025-05",3,0,1,122400,0],["C0389","2025-06-29","2025-06",1,2,0,85300,73358],["C0390","2025-12-05","2025-12",1,0,2,100400,0],["C0391","2025-03-27","2025-03",0,3,0,28300,22357],["C0392","2025-10-02","2025-10",1,1,0,84200,74096],["C0393","2025-10-10","2025-10",3,2,0,70700,63630],["C0394","2025-02-17","2025-02",1,1,0,159400,151430],["C0395","2025-09-01","2025-09",5,2,2,36600,0],["C0396","2025-01-11","2025-01",4,0,0,135900,111438],["C0397","2025-10-15","2025-10",4,1,0,89800,77228],["C0398","2025-02-06","2025-02",4,3,2,52900,0],["C0399","2025-05-14","2025-05",0,3,1,42000,0],["C0400","2025-11-16","2025-11",4,2,0,98200,88380],["C0401","2025-06-18","2025-06",4,3,0,16800,13776],["C0402","2025-02-27","2025-02",1,2,0,8500,7310],["C0403","2025-06-05","2025-06",1,0,0,33100,27473],["C0404","2025-08-10","2025-08",4,0,2,43300,0],["C0405","2025-12-14","2025-12",1,2,0,104700,83760],["C0406","2025-06-19","2025-06",1,1,0,303700,267256],["C0407","2025-02-27","2025-02",4,2,2,78500,0],["C0408","2025-01-14","2025-01",0,3,0,12500,8250],["C0409","2025-03-29","2025-03",0,3,0,32900,24675],["C0410","2025-06-01","2025-06",3,0,0,31400,27632],["C0411","2025-11-30","2025-11",5,3,2,23000,0],["C0412","2025-06-05","2025-06",4,0,1,197900,0],["C0413","2025-06-26","2025-06",0,3,0,29400,19110],["C0414","2025-09-02","2025-09",1,0,0,167200,148808],["C0415","2025-12-07","2025-12",4,2,2,42500,0],["C0416","2025-06-03","2025-06",2,2,1,119000,0],["C0417","2025-08-12","2025-08",2,0,0,111300,79023],["C0418","2025-05-02","2025-05",2,0,0,135800,89628],["C0419","2025-10-10","2025-10",2,3,0,11800,8614],["C0420","2025-07-23","2025-07",3,3,0,53900,49588],["C0421","2025-03-19","2025-03",5,1,0,151800,138138],["C0422","2025-02-08","2025-02",5,3,0,34300,22981],["C0423","2025-04-28","2025-04",0,2,0,101700,89496],["C0424","2025-04-06","2025-04",0,1,0,62900,52836],["C0425","2025-03-26","2025-03",3,3,0,56100,50490],["C0426","2025-12-13","2025-12",2,3,2,27000,0],["C0427","2025-09-11","2025-09",3,0,0,110200,91466],["C0428","2025-06-27","2025-06",1,0,0,34600,27334],["C0429","2025-06-16","2025-06",4,3,1,58300,0],["C0430","2025-04-09","2025-04",1,3,1,38600,0],["C0431","2025-05-10","2025-05",3,3,2,44100,0],["C0432","2025-10-30","2025-10",1,1,1,276400,0],["C0433","2025-01-26","2025-01",2,1,0,133500,104130],["C0434","2025-07-23","2025-07",5,0,0,52800,51216],["C0435","2025-06-14","2025-06",2,0,1,93900,0],["C0436","2025-04-30","2025-04",4,1,2,210200,0],["C0437","2025-03-01","2025-03",0,3,1,12200,0],["C0438","2025-09-29","2025-09",2,2,0,52800,49632],["C0439","2025-03-01","2025-03",5,3,1,32900,0],["C0440","2025-06-27","2025-06",0,0,1,120300,0],["C0441","2025-05-24","2025-05",5,2,0,31500,21735],["C0442","2025-12-12","2025-12",5,0,0,168600,123078],["C0443","2025-01-24","2025-01",3,1,0,347900,253967],["C0444","2025-12-19","2025-12",0,3,2,58500,0],["C0445","2025-03-31","2025-03",1,1,0,73600,56672],["C0446","2025-05-30","2025-05",1,0,0,87000,81780],["C0447","2025-11-11","2025-11",1,0,2,133200,0],["C0448","2025-07-16","2025-07",0,0,0,156200,156200],["C0449","2025-11-07","2025-11",5,2,0,52100,38554],["C0450","2025-09-10","2025-09",3,3,1,31600,0],["C0451","2025-11-21","2025-11",5,1,0,58300,40810],["C0452","2025-05-08","2025-05",2,0,0,177800,176022],["C0453","2025-06-09","2025-06",1,3,1,47600,0],["C0454","2025-09-23","2025-09",1,1,0,40700,29711],["C0455","2025-05-04","2025-05",4,1,0,278800,276012],["C0456","2025-01-13","2025-01",1,1,0,80300,64240],["C0457","2025-01-17","2025-01",2,1,0,195200,175680],["C0458","2025-03-18","2025-03",0,3,0,6200,4836],["C0459","2025-06-23","2025-06",2,1,0,150900,150900],["C0460","2025-05-27","2025-05",5,2,0,67500,52650],["C0461","2025-04-05","2025-04",5,1,0,279800,279800],["C0462","2025-06-07","2025-06",3,0,0,98200,73650],["C0463","2025-06-29","2025-06",1,0,1,19700,0],["C0464","2025-09-04","2025-09",3,0,1,45300,0],["C0465","2025-01-10","2025-01",4,3,2,25400,0],["C0466","2025-10-15","2025-10",1,2,0,79200,57816],["C0467","2025-04-27","2025-04",5,1,0,161700,121275],["C0468","2025-05-07","2025-05",2,3,0,48900,32274],["C0469","2025-03-20","2025-03",4,3,0,21500,17200],["C0470","2025-04-16","2025-04",2,2,0,98400,82656],["C0471","2025-07-17","2025-07",3,3,0,35500,28755],["C0472","2025-01-30","2025-01",1,2,0,38600,32810],["C0473","2025-08-21","2025-08",2,2,0,74800,59840],["C0474","2025-10-17","2025-10",1,1,2,143600,0],["C0475","2025-05-31","2025-05",3,1,0,148100,96265],["C0476","2025-04-12","2025-04",0,3,1,22400,0],["C0477","2025-05-13","2025-05",5,2,0,21300,15549],["C0478","2025-11-14","2025-11",0,3,0,53100,40887],["C0479","2025-04-03","2025-04",0,0,0,8200,7216],["C0480","2025-03-07","2025-03",0,3,1,33900,0],["C0481","2025-04-23","2025-04",5,0,1,10800,0],["C0482","2025-07-30","2025-07",5,3,0,43800,35916],["C0483","2025-07-04","2025-07",1,3,1,24500,0],["C0484","2025-07-19","2025-07",1,3,0,39700,27393],["C0485","2025-08-07","2025-08",3,0,0,102200,91980],["C0486","2025-01-15","2025-01",5,1,0,252600,166716],["C0487","2025-04-28","2025-04",4,3,0,32000,26560],["C0488","2025-08-21","2025-08",2,1,0,49800,35856],["C0489","2025-04-08","2025-04",2,1,0,163900,124564],["C0490","2025-09-13","2025-09",3,3,0,52500,35175],["C0491","2025-07-28","2025-07",2,3,0,44800,33600],["C0492","2025-01-02","2025-01",2,2,0,82200,77268],["C0493","2025-03-05","2025-03",1,1,0,19700,17139],["C0494","2025-06-14","2025-06",1,2,0,10200,6732],["C0495","2025-07-12","2025-07",1,2,1,27100,0],["C0496","2025-10-24","2025-10",2,3,1,50200,0],["C0497","2025-11-26","2025-11",3,1,0,338900,254175],["C0498","2025-06-13","2025-06",3,0,0,105600,93984],["C0499","2025-12-30","2025-12",0,1,0,118000,101480],["C0500","2025-07-17","2025-07",2,1,0,254800,234416],["C0501","2025-03-23","2025-03",5,0,1,39300,0],["C0502","2025-05-29","2025-05",2,1,0,314600,217074],["C0503","2025-12-03","2025-12",2,2,0,38100,28956],["C0504","2025-04-05","2025-04",1,1,2,46200,0],["C0505","2025-12-25","2025-12",5,2,0,28700,19803],["C0506","2025-08-24","2025-08",4,2,2,35700,0],["C0507","2025-09-17","2025-09",2,1,0,140100,119085],["C0508","2025-08-19","2025-08",3,1,0,238100,221433],["C0509","2025-04-02","2025-04",0,1,0,230800,161560],["C0510","2025-10-22","2025-10",5,3,0,23500,17390],["C0511","2025-01-22","2025-01",3,0,0,193700,137527],["C0512","2025-05-03","2025-05",0,2,0,77100,54741],["C0513","2025-09-03","2025-09",5,0,0,44200,34034],["C0514","2025-08-03","2025-08",4,1,0,338300,321385],["C0515","2025-07-16","2025-07",4,0,0,137800,121264],["C0516","2025-05-05","2025-05",0,2,0,6000,5160],["C0517","2025-03-09","2025-03",2,0,0,199900,151924],["C0518","2025-12-15","2025-12",1,0,0,139000,137610],["C0519","2025-09-12","2025-09",2,0,0,41200,27604],["C0520","2025-09-10","2025-09",1,2,0,84700,55902],["C0521","2025-05-28","2025-05",4,2,0,80300,57816],["C0522","2025-10-06","2025-10",5,1,1,91800,0],["C0523","2025-10-01","2025-10",3,2,0,7200,5688],["C0524","2025-10-19","2025-10",1,3,0,45700,34275],["C0525","2025-03-25","2025-03",5,1,2,342600,0],["C0526","2025-01-28","2025-01",4,3,0,46900,42210],["C0527","2025-01-04","2025-01",0,3,0,42100,34101],["C0528","2025-03-16","2025-03",4,3,1,25000,0],["C0529","2025-12-26","2025-12",0,3,1,35700,0],["C0530","2025-02-15","2025-02",4,1,0,228900,153363],["C0531","2025-12-30","2025-12",3,0,0,131300,95849],["C0532","2025-08-29","2025-08",5,2,0,49300,46835],["C0533","2025-01-18","2025-01",4,0,1,133800,0],["C0534","2025-01-30","2025-01",0,0,0,77400,59598],["C0535","2025-04-30","2025-04",1,0,0,186400,186400],["C0536","2025-09-21","2025-09",1,2,1,37400,0],["C0537","2025-07-22","2025-07",3,2,0,7600,6384],["C0538","2025-05-08","2025-05",1,0,0,190500,123825],["C0539","2025-12-16","2025-12",1,1,1,52700,0],["C0540","2025-06-03","2025-06",5,3,0,5200,4420],["C0541","2025-11-17","2025-11",0,1,2,157700,0],["C0542","2025-07-16","2025-07",1,3,1,58700,0],["C0543","2025-04-28","2025-04",1,0,0,137000,127410],["C0544","2025-10-24","2025-10",2,0,1,135000,0],["C0545","2025-11-16","2025-11",4,2,2,92900,0],["C0546","2025-10-19","2025-10",4,1,0,39900,27930],["C0547","2025-12-14","2025-12",3,2,0,77800,54460],["C0548","2025-10-22","2025-10",2,2,1,46000,0],["C0549","2025-05-31","2025-05",5,3,1,20300,0],["C0550","2025-02-12","2025-02",2,1,0,233500,186800],["C0551","2025-12-18","2025-12",2,3,0,37400,30668],["C0552","2025-06-26","2025-06",1,1,0,338700,237090],["C0553","2025-11-04","2025-11",2,1,2,5900,0],["C0554","2025-07-29","2025-07",0,2,0,86800,56420],["C0555","2025-12-28","2025-12",5,0,0,113600,89744],["C0556","2025-12-11","2025-12",1,1,2,217600,0],["C0557","2025-09-11","2025-09",0,2,0,10400,7800],["C0558","2025-09-15","2025-09",4,0,1,99300,0],["C0559","2025-01-11","2025-01",5,2,0,87700,60513],["C0560","2025-12-05","2025-12",1,2,2,27200,0],["C0561","2025-12-18","2025-12",0,0,2,72900,0],["C0562","2025-08-20","2025-08",1,1,0,315200,204880],["C0563","2025-04-30","2025-04",4,1,0,318400,286560],["C0564","2025-01-19","2025-01",1,2,1,117900,0],["C0565","2025-11-14","2025-11",0,3,0,28600,22022],["C0566","2025-03-15","2025-03",0,2,0,67200,47712],["C0567","2025-03-16","2025-03",2,3,0,26500,19875],["C0568","2025-01-01","2025-01",1,0,1,124800,0],["C0569","2025-03-25","2025-03",2,2,1,111100,0],["C0570","2025-09-20","2025-09",3,3,0,53900,51205],["C0571","2025-01-20","2025-01",2,3,0,16400,16400],["C0572","2025-05-12","2025-05",5,0,0,45500,40950],["C0573","2025-05-10","2025-05",1,0,0,97200,79704],["C0574","2025-06-20","2025-06",2,0,0,139800,106248],["C0575","2025-01-16","2025-01",1,1,0,111000,94350],["C0576","2025-01-29","2025-01",3,1,0,326400,306816],["C0577","2025-02-13","2025-02",1,0,0,132900,116952],["C0578","2025-04-19","2025-04",1,2,0,90600,71574],["C0579","2025-05-26","2025-05",5,3,1,38000,0],["C0580","2025-08-16","2025-08",2,1,0,243600,177828],["C0581","2025-01-24","2025-01",4,0,0,13400,12462],["C0582","2025-03-08","2025-03",0,1,0,237100,218132],["C0583","2025-03-22","2025-03",0,2,0,110900,92047],["C0584","2025-09-24","2025-09",0,0,1,95100,0],["C0585","2025-09-17","2025-09",2,2,0,22300,17394],["C0586","2025-11-27","2025-11",4,1,0,123300,90009],["C0587","2025-11-04","2025-11",1,3,1,58000,0],["C0588","2025-10-07","2025-10",3,2,0,85400,78568],["C0589","2025-06-30","2025-06",2,1,0,224400,215424],["C0590","2025-09-30","2025-09",3,3,0,52900,35443],["C0591","2025-04-27","2025-04",3,2,1,39900,0],["C0592","2025-06-23","2025-06",0,1,1,166800,0],["C0593","2025-11-04","2025-11",0,3,2,54400,0],["C0594","2025-09-18","2025-09",3,2,1,107700,0],["C0595","2025-03-11","2025-03",1,2,0,39400,30338],["C0596","2025-05-29","2025-05",3,1,0,343600,237084],["C0597","2025-01-23","2025-01",1,3,0,44600,37910],["C0598","2025-03-20","2025-03",1,2,2,81700,0],["C0599","2025-02-12","2025-02",4,0,0,94600,62436],["C0600","2025-10-28","2025-10",2,2,0,72100,65611],["C0601","2025-01-27","2025-01",2,2,0,58800,58800],["C0602","2025-06-08","2025-06",4,2,0,114300,102870],["C0603","2025-10-06","2025-10",4,2,0,33900,24408],["C0604","2025-02-14","2025-02",3,2,0,93300,83037],["C0605","2025-11-16","2025-11",4,3,0,15600,14820],["C0606","2025-09-05","2025-09",0,2,2,6200,0],["C0607","2025-11-28","2025-11",5,0,0,42100,39153],["C0608","2025-09-18","2025-09",3,2,0,92700,86211],["C0609","2025-12-01","2025-12",0,0,2,75700,0],["C0610","2025-01-05","2025-01",4,3,1,25600,0],["C0611","2025-06-06","2025-06",3,1,0,301700,250411],["C0612","2025-04-06","2025-04",3,0,0,188500,180960],["C0613","2025-05-25","2025-05",5,1,0,219200,186320],["C0614","2025-02-07","2025-02",4,2,0,117400,86876],["C0615","2025-04-11","2025-04",0,3,2,9100,0],["C0616","2025-06-03","2025-06",5,1,1,276600,0],["C0617","2025-12-19","2025-12",3,2,0,34400,26488],["C0618","2025-08-22","2025-08",0,3,1,24000,0],["C0619","2025-01-21","2025-01",2,1,1,16000,0],["C0620","2025-06-27","2025-06",3,3,1,21900,0],["C0621","2025-07-26","2025-07",3,3,1,5300,0],["C0622","2025-06-08","2025-06",5,3,0,37400,35904],["C0623","2025-07-12","2025-07",1,0,0,27400,22468],["C0624","2025-11-15","2025-11",1,1,0,154900,153351],["C0625","2025-12-24","2025-12",3,2,0,80600,60450],["C0626","2025-02-15","2025-02",2,1,1,328800,0],["C0627","2025-10-19","2025-10",1,2,0,11400,9576],["C0628","2025-11-30","2025-11",0,2,0,116400,75660],["C0629","2025-10-20","2025-10",4,2,0,112400,88796],["C0630","2025-02-27","2025-02",3,1,0,16400,13120],["C0631","2025-03-02","2025-03",0,1,0,124300,82038],["C0632","2025-09-17","2025-09",0,2,0,110600,108388],["C0633","2025-06-29","2025-06",3,1,0,194800,144152],["C0634","2025-02-03","2025-02",5,3,2,44700,0],["C0635","2025-08-29","2025-08",3,1,2,158800,0],["C0636","2025-10-12","2025-10",3,2,0,22700,16344],["C0637","2025-07-31","2025-07",4,0,0,147900,131631],["C0638","2025-10-14","2025-10",5,1,0,86400,66528],["C0639","2025-11-12","2025-11",5,3,0,49800,34362],["C0640","2025-12-25","2025-12",5,2,2,79000,0],["C0641","2025-01-22","2025-01",5,2,0,96800,82280],["C0642","2025-07-08","2025-07",3,2,1,49000,0],["C0643","2025-09-06","2025-09",2,0,1,132000,0],["C0644","2025-01-06","2025-01",4,0,0,99100,86217],["C0645","2025-12-31","2025-12",1,3,2,14100,0],["C0646","2025-02-09","2025-02",0,1,2,185900,0],["C0647","2025-09-11","2025-09",4,1,0,346000,245660],["C0648","2025-02-19","2025-02",0,0,0,175800,128334],["C0649","2025-02-24","2025-02",3,1,0,346700,263492],["C0650","2025-04-26","2025-04",1,0,0,170700,138267],["C0651","2025-04-20","2025-04",2,0,0,78300,74385],["C0652","2025-08-25","2025-08",1,1,0,274400,233240],["C0653","2025-11-17","2025-11",3,1,1,48800,0],["C0654","2025-08-31","2025-08",4,1,0,341600,269864],["C0655","2025-10-17","2025-10",2,0,0,84100,57188],["C0656","2025-12-08","2025-12",0,2,0,73100,64328],["C0657","2025-10-24","2025-10",0,0,0,18200,13650],["C0658","2025-07-21","2025-07",3,1,0,73200,57828],["C0659","2025-11-09","2025-11",2,2,0,7500,6825],["C0660","2025-11-18","2025-11",1,0,2,196100,0],["C0661","2025-10-11","2025-10",1,1,0,18500,13505],["C0662","2025-05-26","2025-05",5,0,0,171800,111670],["C0663","2025-03-18","2025-03",2,2,0,16700,10855],["C0664","2025-06-19","2025-06",2,1,0,136000,126480],["C0665","2025-03-19","2025-03",5,2,0,58000,53360],["C0666","2025-05-08","2025-05",0,2,2,48100,0],["C0667","2025-09-15","2025-09",3,3,0,47300,35948],["C0668","2025-05-11","2025-05",5,1,2,268400,0],["C0669","2025-10-12","2025-10",5,0,1,123400,0],["C0670","2025-09-29","2025-09",5,0,1,120900,0],["C0671","2025-03-07","2025-03",5,3,2,44400,0],["C0672","2025-09-23","2025-09",2,1,0,209100,175644],["C0673","2025-11-07","2025-11",3,0,2,40400,0],["C0674","2025-09-11","2025-09",1,3,1,35800,0],["C0675","2025-12-07","2025-12",2,3,2,14500,0],["C0676","2025-01-28","2025-01",0,0,0,109100,97099],["C0677","2025-04-23","2025-04",1,2,0,6000,4080],["C0678","2025-12-01","2025-12",0,0,0,174200,135876],["C0679","2025-09-03","2025-09",5,3,0,55300,44793],["C0680","2025-07-23","2025-07",4,1,2,250400,0],["C0681","2025-08-02","2025-08",1,1,0,343700,237153],["C0682","2025-11-08","2025-11",4,1,0,93800,87234],["C0683","2025-08-30","2025-08",0,2,0,93900,80754],["C0684","2025-09-01","2025-09",5,1,0,20800,18304],["C0685","2025-02-23","2025-02",3,3,0,22900,19694],["C0686","2025-10-17","2025-10",1,1,0,187900,159715],["C0687","2025-01-02","2025-01",4,2,0,76500,65790],["C0688","2025-07-03","2025-07",5,0,1,140300,0],["C0689","2025-08-05","2025-08",3,0,0,185500,144690],["C0690","2025-07-19","2025-07",5,1,0,242500,218250],["C0691","2025-03-24","2025-03",1,2,0,60000,50400],["C0692","2025-06-16","2025-06",5,0,0,84800,79712],["C0693","2025-10-05","2025-10",4,0,0,96400,81940],["C0694","2025-04-29","2025-04",4,3,1,44600,0],["C0695","2025-02-25","2025-02",3,0,0,9200,6716],["C0696","2025-06-02","2025-06",0,1,0,18700,12155],["C0697","2025-11-30","2025-11",1,3,1,55400,0],["C0698","2025-09-12","2025-09",3,2,0,70000,48300],["C0699","2025-05-07","2025-05",0,2,0,27800,27244],["C0700","2025-02-10","2025-02",3,2,0,119500,118305],["C0701","2025-12-28","2025-12",2,3,1,46100,0],["C0702","2025-06-26","2025-06",1,1,0,253200,179772],["C0703","2025-07-20","2025-07",2,1,0,280700,241402],["C0704","2025-10-21","2025-10",3,0,0,130600,87502],["C0705","2025-02-11","2025-02",0,3,1,45800,0],["C0706","2025-12-31","2025-12",4,3,2,51500,0],["C0707","2025-05-21","2025-05",2,0,0,120600,110952],["C0708","2025-09-19","2025-09",2,2,0,74100,65208],["C0709","2025-05-11","2025-05",1,1,1,311900,0],["C0710","2025-01-11","2025-01",2,0,0,22700,20203],["C0711","2025-06-23","2025-06",0,3,0,8300,5727],["C0712","2025-03-08","2025-03",3,0,1,142900,0],["C0713","2025-07-14","2025-07",4,1,0,323900,210535],["C0714","2025-02-28","2025-02",4,0,0,51300,49761],["C0715","2025-11-07","2025-11",3,1,2,231500,0],["C0716","2025-12-05","2025-12",4,2,0,115800,108852],["C0717","2025-09-06","2025-09",5,2,0,52700,42160],["C0718","2025-10-14","2025-10",3,3,0,19200,17280],["C0719","2025-05-20","2025-05",3,1,0,132500,112625],["C0720","2025-03-11","2025-03",1,1,0,216600,181944],["C0721","2025-08-15","2025-08",4,0,0,92200,89434],["C0722","2025-01-30","2025-01",4,3,1,30300,0],["C0723","2025-10-13","2025-10",1,2,0,29700,28809],["C0724","2025-08-29","2025-08",3,1,0,207300,167913],["C0725","2025-12-30","2025-12",2,0,0,12100,10648],["C0726","2025-09-10","2025-09",1,3,0,53600,39128],["C0727","2025-04-06","2025-04",5,1,0,199900,143928],["C0728","2025-06-17","2025-06",0,2,0,25400,24892],["C0729","2025-02-20","2025-02",5,3,1,7000,0],["C0730","2025-07-02","2025-07",2,0,0,140600,104044],["C0731","2025-12-10","2025-12",3,2,0,79700,58181],["C0732","2025-05-20","2025-05",5,0,0,192300,173070],["C0733","2025-02-05","2025-02",0,2,0,83500,65130],["C0734","2025-03-08","2025-03",0,3,1,17600,0],["C0735","2025-03-02","2025-03",5,0,2,96900,0],["C0736","2025-08-27","2025-08",1,3,0,22100,20995],["C0737","2025-01-02","2025-01",2,0,1,111400,0],["C0738","2025-10-02","2025-10",5,3,0,6600,5874],["C0739","2025-11-11","2025-11",1,2,1,21200,0],["C0740","2025-11-22","2025-11",4,2,0,41900,36872],["C0741","2025-12-15","2025-12",2,2,0,75300,54969],["C0742","2025-06-15","2025-06",1,0,0,82400,73336],["C0743","2025-06-03","2025-06",2,1,0,290800,203560],["C0744","2025-08-20","2025-08",2,0,0,49300,46342],["C0745","2025-03-22","2025-03",4,1,0,98800,82004],["C0746","2025-07-16","2025-07",3,0,0,181700,143543],["C0747","2025-02-03","2025-02",5,2,0,61000,40260],["C0748","2025-04-17","2025-04",2,1,0,221900,181958],["C0749","2025-10-04","2025-10",5,2,0,68700,57021],["C0750","2025-04-09","2025-04",2,1,0,65700,44019],["C0751","2025-04-02","2025-04",5,2,0,77800,58350],["C0752","2025-11-19","2025-11",4,0,0,13800,12834],["C0753","2025-09-04","2025-09",1,1,0,36200,28598],["C0754","2025-02-13","2025-02",1,2,0,87700,59636],["C0755","2025-10-28","2025-10",1,0,0,60800,53504],["C0756","2025-06-27","2025-06",1,3,0,10500,9555],["C0757","2025-01-01","2025-01",1,1,0,134700,110454],["C0758","2025-02-17","2025-02",5,0,0,99900,89910],["C0759","2025-12-13","2025-12",4,1,0,190300,123695],["C0760","2025-09-30","2025-09",1,2,0,45200,32996],["C0761","2025-11-19","2025-11",3,2,0,32500,32175],["C0762","2025-07-29","2025-07",2,1,2,47700,0],["C0763","2025-09-28","2025-09",0,0,0,133500,108135],["C0764","2025-05-29","2025-05",3,2,1,66300,0],["C0765","2025-01-25","2025-01",2,3,0,19400,16684],["C0766","2025-04-13","2025-04",2,3,0,38400,28416],["C0767","2025-11-27","2025-11",5,1,0,155800,104386],["C0768","2025-12-03","2025-12",1,1,2,69500,0],["C0769","2025-07-02","2025-07",1,0,0,135900,103284],["C0770","2025-08-23","2025-08",2,0,0,7400,6512],["C0771","2025-12-23","2025-12",0,3,0,44700,33525],["C0772","2025-02-19","2025-02",1,1,1,227900,0],["C0773","2025-11-10","2025-11",0,2,2,94400,0],["C0774","2025-09-23","2025-09",3,2,0,89400,60792],["C0775","2025-09-21","2025-09",4,1,0,185600,129920],["C0776","2025-06-23","2025-06",3,3,1,22500,0],["C0777","2025-06-08","2025-06",2,3,0,12300,11439],["C0778","2025-09-28","2025-09",5,1,0,54800,48224],["C0779","2025-10-05","2025-10",1,1,0,290400,270072],["C0780","2025-12-11","2025-12",4,0,0,25300,25047],["C0781","2025-10-11","2025-10",4,0,0,63600,56604],["C0782","2025-02-08","2025-02",0,0,1,15300,0],["C0783","2025-07-21","2025-07",3,0,0,49300,34017],["C0784","2025-06-28","2025-06",5,0,0,102100,70449],["C0785","2025-09-20","2025-09",1,2,0,42000,39480],["C0786","2025-12-29","2025-12",3,1,0,281200,202464],["C0787","2025-09-13","2025-09",1,1,0,282400,186384],["C0788","2025-10-28","2025-10",0,1,0,241700,212696],["C0789","2025-02-27","2025-02",1,0,0,70400,68992],["C0790","2025-04-28","2025-04",1,3,2,57500,0],["C0791","2025-12-13","2025-12",4,2,0,98100,68670],["C0792","2025-04-26","2025-04",3,2,2,89500,0],["C0793","2025-07-18","2025-07",0,3,0,52800,52800],["C0794","2025-12-30","2025-12",5,0,0,162400,144536],["C0795","2025-10-19","2025-10",5,3,0,12700,9144],["C0796","2025-06-04","2025-06",1,0,0,184900,125732],["C0797","2025-07-11","2025-07",5,3,0,24700,22477],["C0798","2025-01-07","2025-01",0,1,0,320200,265766],["C0799","2025-12-10","2025-12",0,1,0,259600,249216],["C0800","2025-02-11","2025-02",2,2,0,55700,51244],["C0801","2025-04-30","2025-04",4,1,0,105200,72588],["C0802","2025-08-16","2025-08",4,2,2,81400,0],["C0803","2025-10-08","2025-10",5,1,0,139000,137610],["C0804","2025-03-27","2025-03",2,2,0,37900,34110],["C0805","2025-08-19","2025-08",5,2,0,22000,15400],["C0806","2025-06-27","2025-06",5,2,0,98200,69722],["C0807","2025-01-20","2025-01",2,1,0,285300,253917],["C0808","2025-11-17","2025-11",4,2,1,118400,0],["C0809","2025-01-13","2025-01",4,0,1,5000,0],["C0810","2025-03-13","2025-03",0,1,0,268600,177276],["C0811","2025-08-11","2025-08",1,0,1,162300,0],["C0812","2025-12-06","2025-12",4,2,0,61500,45510],["C0813","2025-07-31","2025-07",0,1,2,43600,0],["C0814","2025-08-02","2025-08",0,2,0,97200,87480],["C0815","2025-11-28","2025-11",2,0,0,75700,65859],["C0816","2025-08-16","2025-08",4,0,0,103700,88145],["C0817","2025-07-09","2025-07",1,3,0,59200,39072],["C0818","2025-10-22","2025-10",0,3,1,10400,0],["C0819","2025-12-08","2025-12",1,0,2,150200,0],["C0820","2025-09-15","2025-09",5,1,0,330300,241119],["C0821","2025-09-06","2025-09",1,0,0,72700,55252],["C0822","2025-09-24","2025-09",4,1,1,221800,0],["C0823","2025-09-04","2025-09",2,1,0,219800,193424],["C0824","2025-11-27","2025-11",5,0,2,67200,0],["C0825","2025-05-08","2025-05",0,1,0,97100,73796],["C0826","2025-11-09","2025-11",0,2,0,36600,31110],["C0827","2025-12-21","2025-12",5,2,0,32600,26732],["C0828","2025-05-04","2025-05",2,1,0,251300,163345],["C0829","2025-10-08","2025-10",5,2,1,99700,0],["C0830","2025-01-10","2025-01",4,1,0,165600,165600],["C0831","2025-05-10","2025-05",3,3,0,28400,24708],["C0832","2025-06-20","2025-06",1,2,0,34300,32928],["C0833","2025-02-23","2025-02",1,2,0,53700,48330],["C0834","2025-12-28","2025-12",0,1,0,23800,19040],["C0835","2025-12-12","2025-12",1,1,0,270100,240389],["C0836","2025-12-27","2025-12",4,1,0,238800,171936],["C0837","2025-07-12","2025-07",0,1,0,223500,167625],["C0838","2025-09-26","2025-09",0,3,0,23900,17925],["C0839","2025-09-12","2025-09",3,1,0,162900,109143],["C0840","2025-03-31","2025-03",1,0,0,180200,172992],["C0841","2025-10-31","2025-10",0,3,0,39800,32238],["C0842","2025-11-09","2025-11",3,1,0,293800,267358],["C0843","2025-05-06","2025-05",4,2,0,24800,16368],["C0844","2025-06-30","2025-06",1,0,0,145000,121800],["C0845","2025-08-31","2025-08",3,0,0,35200,27104],["C0846","2025-02-28","2025-02",3,0,0,142200,133668],["C0847","2025-03-14","2025-03",3,0,0,127400,103194],["C0848","2025-08-12","2025-08",0,3,0,24600,20664],["C0849","2025-02-05","2025-02",4,0,0,126400,89744],["C0850","2025-05-25","2025-05",3,0,0,50000,43500],["C0851","2025-05-31","2025-05",1,1,0,25300,24794],["C0852","2025-05-19","2025-05",4,1,0,271500,263355],["C0853","2025-09-25","2025-09",0,0,2,142300,0],["C0854","2025-05-17","2025-05",1,2,0,19500,13260],["C0855","2025-05-04","2025-05",1,0,0,23100,21945],["C0856","2025-06-04","2025-06",5,0,0,120200,80534],["C0857","2025-08-09","2025-08",5,0,0,67400,67400],["C0858","2025-10-30","2025-10",1,1,0,120300,115488],["C0859","2025-11-18","2025-11",2,0,0,150700,114532],["C0860","2025-02-24","2025-02",3,2,0,84800,57664],["C0861","2025-06-13","2025-06",5,1,1,51600,0],["C0862","2025-10-30","2025-10",0,1,1,106900,0],["C0863","2025-03-28","2025-03",5,2,2,93800,0],["C0864","2025-11-29","2025-11",5,0,1,56600,0],["C0865","2025-12-29","2025-12",4,1,0,82600,78470],["C0866","2025-02-14","2025-02",2,1,0,165500,127435],["C0867","2025-09-10","2025-09",4,0,0,72200,70756],["C0868","2025-02-06","2025-02",0,2,1,32700,0],["C0869","2025-02-02","2025-02",5,2,2,44300,0],["C0870","2025-12-19","2025-12",1,0,0,194500,180885],["C0871","2025-10-27","2025-10",4,2,0,15700,13816],["C0872","2025-06-01","2025-06",5,2,2,100800,0],["C0873","2025-06-22","2025-06",2,3,2,33400,0],["C0874","2025-01-07","2025-01",3,3,0,11300,10057],["C0875","2025-01-20","2025-01",4,0,0,148000,139120],["C0876","2025-01-13","2025-01",2,2,0,83000,75530],["C0877","2025-02-15","2025-02",0,2,0,31200,22776],["C0878","2025-12-10","2025-12",5,0,0,20300,18676],["C0879","2025-12-18","2025-12",3,3,1,52700,0],["C0880","2025-06-22","2025-06",2,2,0,64400,57316],["C0881","2025-11-12","2025-11",2,3,2,9200,0],["C0882","2025-08-17","2025-08",2,2,0,48000,43680],["C0883","2025-06-04","2025-06",2,1,0,237600,225720],["C0884","2025-08-24","2025-08",5,1,0,43100,31894],["C0885","2025-02-03","2025-02",5,3,0,19200,14400],["C0886","2025-10-12","2025-10",5,2,0,26700,22695],["C0887","2025-09-23","2025-09",5,3,0,14800,10212],["C0888","2025-07-27","2025-07",1,0,1,37300,0],["C0889","2025-03-19","2025-03",0,2,0,110300,87137],["C0890","2025-10-22","2025-10",4,3,0,43600,32264],["C0891","2025-04-21","2025-04",2,1,0,195100,193149],["C0892","2025-08-25","2025-08",5,1,1,283300,0],["C0893","2025-10-21","2025-10",3,1,1,257300,0],["C0894","2025-02-16","2025-02",2,2,0,84600,79524],["C0895","2025-03-16","2025-03",0,3,0,43600,36188],["C0896","2025-02-20","2025-02",0,3,0,47300,30745],["C0897","2025-07-21","2025-07",1,2,0,98100,96138],["C0898","2025-03-21","2025-03",0,1,0,174600,160632],["C0899","2025-10-30","2025-10",0,0,0,75200,63168],["C0900","2025-11-27","2025-11",3,2,0,46400,41760],["C0901","2025-12-28","2025-12",5,3,0,28100,21356],["C0902","2025-08-23","2025-08",3,3,0,17500,12600],["C0903","2025-07-07","2025-07",3,0,0,14200,13348],["C0904","2025-03-01","2025-03",1,2,0,20900,20691],["C0905","2025-02-19","2025-02",0,0,0,20400,16932],["C0906","2025-10-06","2025-10",2,2,0,75100,53321],["C0907","2025-01-24","2025-01",3,2,0,77600,66736],["C0908","2025-02-20","2025-02",5,3,0,29600,26640],["C0909","2025-01-23","2025-01",3,2,0,76100,76100],["C0910","2025-03-09","2025-03",4,2,0,118300,83993],["C0911","2025-01-08","2025-01",2,3,1,19800,0],["C0912","2025-11-15","2025-11",1,1,0,129500,121730],["C0913","2025-03-24","2025-03",1,3,0,39900,39900],["C0914","2025-04-02","2025-04",1,1,0,23700,20619],["C0915","2025-01-26","2025-01",0,2,0,13800,12282],["C0916","2025-08-17","2025-08",0,3,1,32800,0],["C0917","2025-08-30","2025-08",3,1,0,211400,152208],["C0918","2025-05-13","2025-05",4,1,2,340500,0],["C0919","2025-12-22","2025-12",2,1,0,165800,109428],["C0920","2025-05-19","2025-05",0,0,0,142800,128520],["C0921","2025-02-02","2025-02",4,1,0,239800,163064],["C0922","2025-11-21","2025-11",4,0,2,143100,0],["C0923","2025-09-11","2025-09",3,3,0,22000,16500],["C0924","2025-02-14","2025-02",4,0,0,67400,64704],["C0925","2025-10-26","2025-10",3,2,0,47600,36176],["C0926","2025-10-02","2025-10",3,3,2,58500,0],["C0927","2025-01-06","2025-01",4,0,0,60100,49883],["C0928","2025-03-24","2025-03",4,2,0,30400,23104],["C0929","2025-11-12","2025-11",1,1,1,110300,0],["C0930","2025-04-22","2025-04",5,1,0,180100,127871],["C0931","2025-01-15","2025-01",0,3,0,23700,22515],["C0932","2025-09-02","2025-09",2,2,0,27000,23490],["C0933","2025-07-30","2025-07",3,0,0,87900,74715],["C0934","2025-01-27","2025-01",5,0,0,67000,54270],["C0935","2025-05-20","2025-05",3,0,0,20100,14874],["C0936","2025-09-12","2025-09",5,3,0,9100,7098],["C0937","2025-07-19","2025-07",4,0,0,186700,140025],["C0938","2025-07-29","2025-07",0,0,0,141100,124168],["C0939","2025-12-23","2025-12",2,1,0,45700,37017],["C0940","2025-07-13","2025-07",3,0,0,84900,78108],["C0941","2025-07-16","2025-07",4,1,1,257500,0],["C0942","2025-11-23","2025-11",0,3,0,26900,20982],["C0943","2025-09-28","2025-09",3,1,0,238300,221619],["C0944","2025-09-07","2025-09",2,3,1,41500,0],["C0945","2025-09-29","2025-09",2,3,0,48200,41934],["C0946","2025-04-09","2025-04",2,0,0,191600,139868],["C0947","2025-11-26","2025-11",4,3,1,38500,0],["C0948","2025-11-02","2025-11",5,3,2,31700,0],["C0949","2025-08-18","2025-08",4,1,0,332200,262438],["C0950","2025-09-01","2025-09",1,0,1,190600,0],["C0951","2025-02-20","2025-02",2,1,0,38500,32725],["C0952","2025-12-15","2025-12",0,2,1,55100,0],["C0953","2025-02-07","2025-02",5,0,0,56100,51612],["C0954","2025-07-06","2025-07",2,1,2,239600,0],["C0955","2025-04-26","2025-04",3,3,1,50600,0],["C0956","2025-11-20","2025-11",0,2,2,91500,0],["C0957","2025-05-26","2025-05",3,2,0,57600,38016],["C0958","2025-07-11","2025-07",0,3,1,32900,0],["C0959","2025-02-19","2025-02",5,3,0,59900,38935],["C0960","2025-03-19","2025-03",1,1,0,270200,181034],["C0961","2025-06-24","2025-06",4,3,1,52600,0],["C0962","2025-12-17","2025-12",2,2,2,29600,0],["C0963","2025-12-16","2025-12",3,3,1,46000,0],["C0964","2025-03-01","2025-03",4,1,0,27600,19320],["C0965","2025-10-08","2025-10",0,1,0,243100,187187],["C0966","2025-09-13","2025-09",1,0,0,117000,100620],["C0967","2025-06-22","2025-06",3,2,0,118900,84419],["C0968","2025-06-21","2025-06",0,3,0,53500,48685],["C0969","2025-01-24","2025-01",0,0,0,130900,91630],["C0970","2025-12-06","2025-12",4,2,0,45000,33300],["C0971","2025-01-03","2025-01",0,0,0,104100,98895],["C0972","2025-01-06","2025-01",2,2,1,112800,0],["C0973","2025-06-16","2025-06",1,2,0,77400,52632],["C0974","2025-08-01","2025-08",4,0,1,128800,0],["C0975","2025-02-19","2025-02",2,0,0,162100,123196],["C0976","2025-06-17","2025-06",1,0,0,70000,51800],["C0977","2025-06-10","2025-06",1,2,0,78700,59812],["C0978","2025-09-14","2025-09",3,2,0,25800,24768],["C0979","2025-08-09","2025-08",1,3,0,29200,26280],["C0980","2025-03-05","2025-03",2,1,0,200500,200500],["C0981","2025-06-03","2025-06",1,0,0,81100,60825],["C0982","2025-09-19","2025-09",1,1,1,46500,0],["C0983","2025-08-21","2025-08",1,3,0,32900,30597],["C0984","2025-09-10","2025-09",1,3,1,24900,0],["C0985","2025-06-10","2025-06",4,3,0,7200,5112],["C0986","2025-09-26","2025-09",2,1,0,247800,198240],["C0987","2025-02-13","2025-02",5,1,0,325000,253500],["C0988","2025-06-19","2025-06",3,3,1,50900,0],["C0989","2025-11-02","2025-11",4,2,2,88500,0],["C0990","2025-08-25","2025-08",5,1,0,42600,39618],["C0991","2025-11-14","2025-11",4,1,1,317200,0],["C0992","2025-09-19","2025-09",0,1,1,41400,0],["C0993","2025-08-10","2025-08",5,0,0,126800,107780],["C0994","2025-07-15","2025-07",3,3,0,20800,16432],["C0995","2025-01-19","2025-01",1,1,1,169500,0],["C0996","2025-07-07","2025-07",3,3,1,23000,0],["C0997","2025-07-06","2025-07",1,0,1,159900,0],["C0998","2025-03-17","2025-03",2,0,2,26800,0],["C0999","2025-02-18","2025-02",0,0,0,16900,11830],["C1000","2025-02-19","2025-02",4,2,0,96200,85618],["C1001","2025-02-15","2025-02",1,1,0,89900,86304],["C1002","2025-01-18","2025-01",5,1,0,327100,235512],["C1003","2025-09-13","2025-09",1,1,0,160400,117092],["C1004","2025-05-19","2025-05",4,0,0,11500,7705],["C1005","2025-12-25","2025-12",0,0,2,48300,0],["C1006","2025-06-21","2025-06",0,0,0,83700,62775],["C1007","2025-07-04","2025-07",2,2,0,76400,67996],["C1008","2025-07-28","2025-07",2,0,0,39600,28908],["C1009","2025-01-31","2025-01",4,2,0,70300,68191],["C1010","2025-08-21","2025-08",2,2,1,106600,0],["C1011","2025-03-09","2025-03",1,3,0,16300,10595],["C1012","2025-02-01","2025-02",5,2,0,96500,92640],["C1013","2025-10-12","2025-10",4,0,0,97500,97500],["C1014","2025-01-12","2025-01",0,2,0,109900,107702],["C1015","2025-07-20","2025-07",1,0,0,68200,45012],["C1016","2025-07-25","2025-07",5,0,0,27300,18018],["C1017","2025-09-05","2025-09",5,2,0,73800,65682],["C1018","2025-04-11","2025-04",4,1,0,343900,251047],["C1019","2025-03-03","2025-03",3,0,0,12600,12600],["C1020","2025-07-17","2025-07",5,3,0,49600,39184],["C1021","2025-07-26","2025-07",4,2,1,90600,0],["C1022","2025-12-27","2025-12",3,1,0,6400,4160],["C1023","2025-12-21","2025-12",4,0,0,186700,184833],["C1024","2025-01-20","2025-01",3,1,2,144600,0],["C1025","2025-03-09","2025-03",3,2,0,87900,76473],["C1026","2025-07-27","2025-07",3,2,0,83100,71466],["C1027","2025-04-14","2025-04",1,1,1,169800,0],["C1028","2025-11-16","2025-11",2,3,0,12600,11214],["C1029","2025-11-15","2025-11",1,2,0,24200,20328],["C1030","2025-02-27","2025-02",3,1,0,278000,186260],["C1031","2025-09-30","2025-09",5,0,0,120600,103716],["C1032","2025-04-05","2025-04",5,0,0,15000,10650],["C1033","2025-08-29","2025-08",0,3,1,6000,0],["C1034","2025-08-11","2025-08",2,2,0,12100,8833],["C1035","2025-04-17","2025-04",1,3,1,51800,0],["C1036","2025-11-15","2025-11",1,0,0,106700,86427],["C1037","2025-04-09","2025-04",4,1,2,154800,0],["C1038","2025-05-28","2025-05",1,0,0,9600,7200],["C1039","2025-02-10","2025-02",0,2,0,101400,92274],["C1040","2025-10-13","2025-10",4,0,0,129100,125227],["C1041","2025-04-03","2025-04",3,1,0,208700,196178],["C1042","2025-03-24","2025-03",4,1,1,193400,0],["C1043","2025-10-25","2025-10",4,1,1,223600,0],["C1044","2025-10-18","2025-10",2,2,0,6400,5440],["C1045","2025-06-20","2025-06",1,2,0,65000,53950],["C1046","2025-02-19","2025-02",0,1,1,98900,0],["C1047","2025-05-20","2025-05",2,0,0,120500,90375],["C1048","2025-05-02","2025-05",0,1,1,88500,0],["C1049","2025-05-09","2025-05",4,2,1,34700,0],["C1050","2025-05-22","2025-05",4,0,0,29700,19305],["C1051","2025-11-21","2025-11",0,1,1,150800,0],["C1052","2025-08-02","2025-08",4,1,0,140700,121002],["C1053","2025-08-01","2025-08",2,0,0,98900,78131],["C1054","2025-07-13","2025-07",1,1,0,91000,82810],["C1055","2025-05-09","2025-05",0,0,0,66100,51558],["C1056","2025-02-23","2025-02",4,1,1,338400,0],["C1057","2025-09-13","2025-09",3,2,0,113800,81936],["C1058","2025-12-14","2025-12",2,0,2,104700,0],["C1059","2025-11-05","2025-11",1,0,1,102200,0],["C1060","2025-10-30","2025-10",2,1,0,136700,101158],["C1061","2025-01-06","2025-01",3,0,0,86600,66682],["C1062","2025-11-13","2025-11",0,0,2,130600,0],["C1063","2025-04-01","2025-04",2,0,0,83200,67392],["C1064","2025-03-19","2025-03",2,0,1,78900,0],["C1065","2025-06-09","2025-06",2,2,0,10400,8320],["C1066","2025-11-02","2025-11",2,2,2,51200,0],["C1067","2025-11-04","2025-11",5,2,1,21500,0],["C1068","2025-03-17","2025-03",5,1,1,234400,0],["C1069","2025-06-18","2025-06",4,3,2,27700,0],["C1070","2025-01-09","2025-01",0,2,0,92500,83250],["C1071","2025-04-11","2025-04",3,1,0,27600,24840],["C1072","2025-02-13","2025-02",0,0,0,48900,34230],["C1073","2025-02-08","2025-02",0,2,0,74200,64554],["C1074","2025-02-28","2025-02",3,0,1,87500,0],["C1075","2025-02-26","2025-02",3,0,0,142500,116850],["C1076","2025-10-31","2025-10",2,1,0,104100,80157],["C1077","2025-09-25","2025-09",0,2,0,104500,93005],["C1078","2025-10-20","2025-10",1,1,0,235100,199835],["C1079","2025-09-11","2025-09",3,1,0,304900,198185],["C1080","2025-12-20","2025-12",2,3,1,49500,0],["C1081","2025-12-29","2025-12",0,1,0,31600,24332],["C1082","2025-02-07","2025-02",5,2,0,117800,85994],["C1083","2025-01-18","2025-01",2,1,0,321400,234622],["C1084","2025-11-24","2025-11",4,2,1,28200,0],["C1085","2025-03-08","2025-03",4,0,0,167500,144050],["C1086","2025-11-09","2025-11",1,3,1,13900,0],["C1087","2025-04-04","2025-04",3,3,0,18700,14773],["C1088","2025-10-19","2025-10",3,3,0,53700,35979],["C1089","2025-01-26","2025-01",2,2,0,107100,72828],["C1090","2025-06-22","2025-06",3,3,0,52200,49590],["C1091","2025-03-01","2025-03",5,1,1,255700,0],["C1092","2025-10-31","2025-10",4,3,0,26900,24479],["C1093","2025-01-02","2025-01",2,1,0,223900,219422],["C1094","2025-07-17","2025-07",1,0,1,117500,0],["C1095","2025-02-19","2025-02",1,2,0,17200,11524],["C1096","2025-06-20","2025-06",5,0,0,108400,91056],["C1097","2025-06-02","2025-06",2,2,0,29100,25317],["C1098","2025-01-19","2025-01",2,2,1,47600,0],["C1099","2025-06-16","2025-06",1,2,0,77300,50245],["C1100","2025-12-14","2025-12",1,1,0,114600,105432],["C1101","2025-03-24","2025-03",3,2,0,85100,57868],["C1102","2025-09-03","2025-09",0,3,0,37900,37142],["C1103","2025-10-13","2025-10",3,1,0,211900,171639],["C1104","2025-09-28","2025-09",3,0,0,46200,35112],["C1105","2025-07-07","2025-07",3,3,1,45600,0],["C1106","2025-01-16","2025-01",2,1,1,106300,0],["C1107","2025-07-30","2025-07",5,2,1,117100,0],["C1108","2025-01-10","2025-01",3,2,1,82600,0],["C1109","2025-06-27","2025-06",3,0,2,41800,0],["C1110","2025-10-05","2025-10",4,0,0,172700,134706],["C1111","2025-08-31","2025-08",1,0,0,100800,98784],["C1112","2025-11-06","2025-11",2,2,0,72800,56056],["C1113","2025-04-02","2025-04",1,2,0,71800,49542],["C1114","2025-06-06","2025-06",1,1,1,190500,0],["C1115","2025-07-15","2025-07",5,0,0,118400,89984],["C1116","2025-02-08","2025-02",1,0,0,165800,144246],["C1117","2025-06-04","2025-06",4,3,0,54800,48224],["C1118","2025-05-27","2025-05",3,2,0,87600,57816],["C1119","2025-05-22","2025-05",3,1,0,347200,229152],["C1120","2025-11-06","2025-11",1,0,2,31400,0],["C1121","2025-08-05","2025-08",1,1,0,212200,144296],["C1122","2025-10-25","2025-10",3,2,1,80300,0],["C1123","2025-08-05","2025-08",5,2,2,24600,0],["C1124","2025-02-12","2025-02",4,2,0,14500,12760],["C1125","2025-03-04","2025-03",3,0,0,71400,49980],["C1126","2025-07-02","2025-07",5,0,0,62600,46324],["C1127","2025-06-21","2025-06",1,1,0,212000,150520],["C1128","2025-06-13","2025-06",2,0,0,6200,6138],["C1129","2025-11-15","2025-11",5,3,0,58800,58212],["C1130","2025-09-01","2025-09",2,0,0,116100,92880],["C1131","2025-02-25","2025-02",0,3,0,37700,34307],["C1132","2025-05-28","2025-05",2,0,0,104000,95680],["C1133","2025-11-15","2025-11",2,3,0,59800,44252],["C1134","2025-05-10","2025-05",3,2,1,88600,0],["C1135","2025-01-07","2025-01",3,2,1,73100,0],["C1136","2025-10-01","2025-10",5,2,0,101800,76350],["C1137","2025-01-31","2025-01",3,3,1,13700,0],["C1138","2025-08-02","2025-08",3,2,0,95000,67450],["C1139","2025-09-11","2025-09",5,2,0,16800,14784],["C1140","2025-10-30","2025-10",3,2,1,59000,0],["C1141","2025-09-18","2025-09",4,0,0,95100,83688],["C1142","2025-11-23","2025-11",4,3,1,59100,0],["C1143","2025-10-28","2025-10",0,3,0,18800,18800],["C1144","2025-12-03","2025-12",5,2,2,10100,0],["C1145","2025-06-10","2025-06",5,3,1,43700,0],["C1146","2025-11-30","2025-11",3,3,0,15500,13330],["C1147","2025-01-12","2025-01",1,1,1,30700,0],["C1148","2025-08-31","2025-08",4,0,0,135900,114156],["C1149","2025-11-11","2025-11",1,3,0,51400,38550],["C1150","2025-03-19","2025-03",1,1,0,124700,91031],["C1151","2025-07-01","2025-07",3,3,1,30300,0],["C1152","2025-08-14","2025-08",1,1,2,51700,0],["C1153","2025-01-15","2025-01",3,3,0,23600,21948],["C1154","2025-07-01","2025-07",2,1,0,106200,106200],["C1155","2025-07-08","2025-07",5,0,1,97000,0],["C1156","2025-10-06","2025-10",4,3,0,12100,11011],["C1157","2025-08-16","2025-08",1,1,0,257500,185400],["C1158","2025-11-29","2025-11",1,2,0,16900,16055],["C1159","2025-12-16","2025-12",1,1,0,212300,167717],["C1160","2025-02-18","2025-02",0,3,0,25500,16575],["C1161","2025-10-21","2025-10",3,3,1,22600,0],["C1162","2025-12-23","2025-12",4,2,0,113200,75844],["C1163","2025-09-07","2025-09",0,2,0,108400,86720],["C1164","2025-05-02","2025-05",3,1,1,61100,0],["C1165","2025-02-04","2025-02",3,2,0,47200,45312],["C1166","2025-05-31","2025-05",5,3,2,10000,0],["C1167","2025-09-28","2025-09",1,1,0,140500,113805],["C1168","2025-07-02","2025-07",5,1,0,177700,135052],["C1169","2025-12-29","2025-12",0,1,1,16500,0],["C1170","2025-04-02","2025-04",1,1,0,180000,135000],["C1171","2025-12-23","2025-12",3,0,1,186100,0],["C1172","2025-06-27","2025-06",2,1,0,247000,195130],["C1173","2025-12-04","2025-12",2,3,0,44600,29436],["C1174","2025-10-04","2025-10",1,3,0,35800,26134],["C1175","2025-01-31","2025-01",0,0,0,112300,111177],["C1176","2025-02-07","2025-02",1,3,1,53100,0],["C1177","2025-08-29","2025-08",2,0,0,97400,67206],["C1178","2025-07-30","2025-07",3,1,1,5900,0],["C1179","2025-08-28","2025-08",0,3,2,19100,0],["C1180","2025-09-14","2025-09",5,3,0,7100,5396],["C1181","2025-03-15","2025-03",3,2,1,59100,0],["C1182","2025-06-17","2025-06",5,1,1,39900,0],["C1183","2025-05-17","2025-05",2,3,0,25500,24735],["C1184","2025-12-22","2025-12",4,3,0,43200,32832],["C1185","2025-06-20","2025-06",3,0,0,26000,21840],["C1186","2025-10-14","2025-10",0,3,1,45100,0],["C1187","2025-10-17","2025-10",2,1,0,55700,52915],["C1188","2025-10-21","2025-10",0,0,0,139400,112914],["C1189","2025-10-01","2025-10",5,0,0,136300,111766],["C1190","2025-03-29","2025-03",0,0,0,148300,108259],["C1191","2025-04-05","2025-04",5,1,0,63300,53805],["C1192","2025-09-04","2025-09",4,0,1,55600,0],["C1193","2025-02-20","2025-02",3,2,0,65200,43032],["C1194","2025-01-13","2025-01",5,3,0,41100,33291],["C1195","2025-12-05","2025-12",2,0,0,79900,59126],["C1196","2025-06-05","2025-06",2,1,0,236200,158254],["C1197","2025-08-19","2025-08",4,2,0,70000,56700],["C1198","2025-02-06","2025-02",2,3,1,18900,0],["C1199","2025-12-24","2025-12",0,3,2,18900,0],["C1200","2025-04-19","2025-04",1,2,0,44800,44800],["C1201","2025-12-30","2025-12",0,3,0,26300,23933],["C1202","2025-01-16","2025-01",3,3,0,50000,40000],["C1203","2025-02-20","2025-02",3,3,0,9400,7238],["C1204","2025-12-12","2025-12",1,1,0,333100,256487],["C1205","2025-06-11","2025-06",0,2,0,38500,35420],["C1206","2025-12-28","2025-12",0,3,2,49800,0],["C1207","2025-05-20","2025-05",0,2,0,95200,80920],["C1208","2025-06-03","2025-06",5,0,0,165400,155476],["C1209","2025-09-09","2025-09",2,1,0,311100,211548],["C1210","2025-04-07","2025-04",5,0,2,65600,0],["C1211","2025-08-12","2025-08",3,3,0,59600,41720],["C1212","2025-09-02","2025-09",5,3,1,31200,0],["C1213","2025-05-15","2025-05",1,2,1,49700,0],["C1214","2025-07-13","2025-07",2,0,0,50300,39737],["C1215","2025-09-15","2025-09",3,1,0,158000,135880],["C1216","2025-12-22","2025-12",1,3,0,19200,16320],["C1217","2025-01-19","2025-01",0,1,2,11200,0],["C1218","2025-05-20","2025-05",0,1,0,5700,4674],["C1219","2025-07-10","2025-07",5,0,1,42100,0],["C1220","2025-08-09","2025-08",3,1,0,7800,5928],["C1221","2025-10-26","2025-10",1,1,0,220600,189716],["C1222","2025-08-21","2025-08",0,0,1,67500,0],["C1223","2025-12-28","2025-12",0,2,2,74700,0],["C1224","2025-07-08","2025-07",2,1,0,83900,58730],["C1225","2025-01-18","2025-01",1,2,0,23400,20358],["C1226","2025-03-02","2025-03",0,3,0,54300,38553],["C1227","2025-12-05","2025-12",3,2,2,36700,0],["C1228","2025-03-03","2025-03",0,1,2,128600,0],["C1229","2025-02-22","2025-02",1,3,0,13000,10010],["C1230","2025-10-26","2025-10",3,3,0,8300,6059],["C1231","2025-06-14","2025-06",5,1,0,262700,262700],["C1232","2025-06-03","2025-06",2,3,0,45500,36400],["C1233","2025-04-05","2025-04",2,2,0,38000,25080],["C1234","2025-04-20","2025-04",4,3,0,42600,32376],["C1235","2025-07-13","2025-07",3,1,0,115900,99674],["C1236","2025-06-25","2025-06",4,0,0,145400,94510],["C1237","2025-10-30","2025-10",1,0,0,149300,120933],["C1238","2025-05-09","2025-05",5,2,2,7600,0],["C1239","2025-11-03","2025-11",4,0,0,189800,129064],["C1240","2025-10-09","2025-10",3,0,0,147100,142687],["C1241","2025-04-05","2025-04",1,3,0,16400,13284],["C1242","2025-03-11","2025-03",5,1,0,229600,229600],["C1243","2025-10-20","2025-10",5,2,0,26300,17095],["C1244","2025-02-13","2025-02",5,1,0,67500,65475],["C1245","2025-10-19","2025-10",0,1,0,262300,222955],["C1246","2025-05-18","2025-05",2,3,2,15900,0],["C1247","2025-03-15","2025-03",3,0,0,159600,129276],["C1248","2025-07-30","2025-07",4,0,0,92800,64032],["C1249","2025-04-24","2025-04",0,3,1,14500,0],["C1250","2025-10-11","2025-10",2,3,1,19900,0],["C1251","2025-05-03","2025-05",1,3,0,49400,41002],["C1252","2025-04-17","2025-04",0,0,2,70800,0],["C1253","2025-11-18","2025-11",2,2,2,79200,0],["C1254","2025-07-28","2025-07",1,2,0,117800,96596],["C1255","2025-11-14","2025-11",4,0,2,127000,0],["C1256","2025-08-16","2025-08",0,0,0,55600,44480],["C1257","2025-09-10","2025-09",4,1,0,63400,51354],["C1258","2025-03-10","2025-03",0,2,0,73000,54020],["C1259","2025-10-11","2025-10",1,2,0,115400,106168],["C1260","2025-03-12","2025-03",1,1,0,166400,134784],["C1261","2025-04-05","2025-04",4,0,0,62700,43890],["C1262","2025-03-17","2025-03",3,3,0,36300,28677],["C1263","2025-02-20","2025-02",0,1,1,159400,0],["C1264","2025-01-13","2025-01",5,1,0,267900,195567],["C1265","2025-07-30","2025-07",0,3,1,27800,0],["C1266","2025-02-19","2025-02",2,2,0,47600,32368],["C1267","2025-03-23","2025-03",2,3,0,26000,18980],["C1268","2025-11-12","2025-11",2,1,0,96500,92640],["C1269","2025-12-21","2025-12",4,3,1,47900,0],["C1270","2025-11-27","2025-11",5,2,0,117300,84456],["C1271","2025-05-06","2025-05",5,0,0,192200,169136],["C1272","2025-11-06","2025-11",4,1,1,261700,0],["C1273","2025-03-22","2025-03",1,3,0,31100,27679],["C1274","2025-06-26","2025-06",5,0,0,194000,172660],["C1275","2025-05-18","2025-05",1,0,0,69100,67027],["C1276","2025-06-02","2025-06",5,0,0,174700,139760],["C1277","2025-06-27","2025-06",2,1,1,332100,0],["C1278","2025-05-08","2025-05",4,0,0,23600,18172],["C1279","2025-05-14","2025-05",3,1,0,26700,21894],["C1280","2025-09-13","2025-09",3,2,2,68000,0],["C1281","2025-08-16","2025-08",4,2,0,67800,55596],["C1282","2025-03-07","2025-03",4,3,0,18100,17919],["C1283","2025-10-28","2025-10",0,1,0,227000,172520],["C1284","2025-11-06","2025-11",0,3,0,33900,30510],["C1285","2025-08-19","2025-08",5,0,0,123500,102505],["C1286","2025-07-26","2025-07",3,3,2,12600,0],["C1287","2025-04-09","2025-04",0,0,0,57400,52808],["C1288","2025-10-21","2025-10",5,3,0,44700,39336],["C1289","2025-03-24","2025-03",3,1,0,289500,196860],["C1290","2025-01-06","2025-01",4,1,0,201800,145296],["C1291","2025-01-23","2025-01",2,2,0,48200,41934],["C1292","2025-01-24","2025-01",4,2,1,117200,0],["C1293","2025-04-30","2025-04",4,0,0,98100,63765],["C1294","2025-10-13","2025-10",2,2,0,62200,40430],["C1295","2025-11-20","2025-11",2,1,0,314700,298965],["C1296","2025-01-31","2025-01",4,3,1,28900,0],["C1297","2025-08-11","2025-08",0,0,0,91600,72364],["C1298","2025-04-16","2025-04",1,3,0,53500,38520],["C1299","2025-12-10","2025-12",4,3,0,13700,11782],["C1300","2025-04-21","2025-04",3,1,1,31300,0],["C1301","2025-07-04","2025-07",3,2,1,66900,0],["C1302","2025-06-13","2025-06",5,3,1,22000,0],["C1303","2025-04-09","2025-04",5,2,1,29900,0],["C1304","2025-04-11","2025-04",2,2,0,91800,75276],["C1305","2025-08-21","2025-08",0,3,0,13800,11868],["C1306","2025-03-14","2025-03",4,2,0,69000,46920],["C1307","2025-08-24","2025-08",2,2,0,60100,39666],["C1308","2025-12-13","2025-12",3,0,2,26500,0],["C1309","2025-01-13","2025-01",1,1,0,226500,215175],["C1310","2025-05-30","2025-05",2,0,0,172900,136591],["C1311","2025-11-16","2025-11",4,2,0,36200,26426],["C1312","2025-11-16","2025-11",4,3,0,41100,30825],["C1313","2025-04-18","2025-04",0,3,0,55500,46620],["C1314","2025-06-14","2025-06",1,2,0,58900,55955],["C1315","2025-07-26","2025-07",3,3,1,16000,0],["C1316","2025-04-16","2025-04",2,0,0,139100,130754],["C1317","2025-04-21","2025-04",0,1,0,344800,324112],["C1318","2025-10-13","2025-10",4,1,0,334200,233940],["C1319","2025-05-12","2025-05",5,2,0,27900,23715],["C1320","2025-06-30","2025-06",3,2,0,66700,58029],["C1321","2025-12-28","2025-12",5,2,2,6300,0],["C1322","2025-12-12","2025-12",0,1,2,247800,0],["C1323","2025-11-06","2025-11",4,3,2,48200,0],["C1324","2025-12-15","2025-12",1,2,0,50100,33567],["C1325","2025-07-18","2025-07",2,1,0,279500,234780],["C1326","2025-12-28","2025-12",2,1,0,244400,188188],["C1327","2025-03-15","2025-03",0,3,0,27400,24386],["C1328","2025-11-22","2025-11",3,3,0,21200,18232],["C1329","2025-05-15","2025-05",4,3,0,44200,33592],["C1330","2025-05-04","2025-05",0,2,1,105200,0],["C1331","2025-12-09","2025-12",3,0,2,199300,0],["C1332","2025-09-17","2025-09",4,1,0,79000,79000],["C1333","2025-01-03","2025-01",5,0,0,72800,63336],["C1334","2025-08-20","2025-08",3,0,0,6200,5704],["C1335","2025-02-08","2025-02",5,1,0,139400,105944],["C1336","2025-04-06","2025-04",0,0,0,125700,111873],["C1337","2025-03-17","2025-03",5,3,0,15200,10640],["C1338","2025-01-24","2025-01",2,1,0,21500,17845],["C1339","2025-06-20","2025-06",0,0,0,126700,84889],["C1340","2025-02-16","2025-02",0,2,0,108000,104760],["C1341","2025-03-25","2025-03",2,2,0,32100,21507],["C1342","2025-02-08","2025-02",0,0,2,172400,0],["C1343","2025-07-26","2025-07",3,1,2,348100,0],["C1344","2025-10-27","2025-10",3,3,0,42600,39618],["C1345","2025-09-21","2025-09",5,2,2,76100,0],["C1346","2025-10-25","2025-10",5,1,1,257000,0],["C1347","2025-03-01","2025-03",4,3,1,40700,0],["C1348","2025-01-13","2025-01",3,3,1,33200,0],["C1349","2025-03-23","2025-03",0,2,0,115100,96684],["C1350","2025-06-19","2025-06",3,0,0,177000,141600],["C1351","2025-02-19","2025-02",3,3,0,11900,8806],["C1352","2025-10-16","2025-10",4,1,0,49100,45663],["C1353","2025-09-30","2025-09",1,1,1,163300,0],["C1354","2025-05-01","2025-05",0,0,0,45800,40304],["C1355","2025-01-10","2025-01",3,1,0,90500,69685],["C1356","2025-11-13","2025-11",3,1,0,40700,30525],["C1357","2025-01-24","2025-01",1,3,1,5600,0],["C1358","2025-07-16","2025-07",1,3,0,29900,27508],["C1359","2025-07-15","2025-07",1,3,0,59100,43143],["C1360","2025-09-07","2025-09",0,1,0,293900,270388],["C1361","2025-08-07","2025-08",4,0,0,191500,145540],["C1362","2025-04-19","2025-04",2,2,0,41700,34194],["C1363","2025-07-12","2025-07",1,1,0,336600,252450],["C1364","2025-08-30","2025-08",3,1,2,292700,0],["C1365","2025-09-03","2025-09",0,2,2,100700,0],["C1366","2025-03-31","2025-03",5,0,1,164700,0],["C1367","2025-11-27","2025-11",4,3,0,41700,34611],["C1368","2025-06-19","2025-06",0,0,0,185300,126004],["C1369","2025-10-16","2025-10",4,2,2,99400,0],["C1370","2025-10-07","2025-10",1,0,0,121100,104146],["C1371","2025-05-03","2025-05",2,1,0,282900,248952],["C1372","2025-04-28","2025-04",4,2,0,6700,6633],["C1373","2025-01-28","2025-01",4,0,0,124400,100764],["C1374","2025-08-27","2025-08",1,1,0,93500,68255],["C1375","2025-04-23","2025-04",4,0,0,10000,8000],["C1376","2025-04-24","2025-04",4,0,1,51200,0],["C1377","2025-04-07","2025-04",5,0,0,25000,22000],["C1378","2025-08-10","2025-08",5,0,0,120000,108000],["C1379","2025-07-08","2025-07",1,1,0,13300,11172],["C1380","2025-07-15","2025-07",1,0,0,111800,97266],["C1381","2025-04-02","2025-04",2,3,0,19000,18050],["C1382","2025-06-21","2025-06",0,1,0,231400,229086],["C1383","2025-12-22","2025-12",4,1,1,178900,0],["C1384","2025-09-18","2025-09",5,1,1,244800,0],["C1385","2025-11-04","2025-11",3,1,1,346600,0],["C1386","2025-08-09","2025-08",3,3,0,39100,36363],["C1387","2025-02-18","2025-02",4,0,0,9400,6298],["C1388","2025-12-18","2025-12",1,2,0,112300,105562],["C1389","2025-12-29","2025-12",0,1,0,227000,181600],["C1390","2025-12-08","2025-12",3,3,0,50200,43674],["C1391","2025-10-15","2025-10",2,2,0,114000,84360],["C1392","2025-06-08","2025-06",4,0,0,56300,55737],["C1393","2025-03-02","2025-03",3,0,0,186800,140100],["C1394","2025-06-29","2025-06",1,1,0,173000,162620],["C1395","2025-05-26","2025-05",0,2,0,44500,32485],["C1396","2025-01-01","2025-01",0,3,1,31600,0],["C1397","2025-06-30","2025-06",5,0,1,163400,0],["C1398","2025-10-03","2025-10",2,0,0,113200,75844],["C1399","2025-11-23","2025-11",4,3,0,56000,44240],["C1400","2025-05-01","2025-05",4,0,0,61300,58848],["C1401","2025-04-28","2025-04",3,1,0,43200,33696],["C1402","2025-09-25","2025-09",2,0,2,83200,0],["C1403","2025-09-15","2025-09",0,1,0,44100,29988],["C1404","2025-03-19","2025-03",5,3,0,58700,51069],["C1405","2025-08-21","2025-08",0,2,0,37100,31535],["C1406","2025-02-12","2025-02",3,0,0,31400,24178],["C1407","2025-01-14","2025-01",3,1,0,92300,66456],["C1408","2025-03-25","2025-03",4,3,0,48500,46560],["C1409","2025-10-12","2025-10",1,0,0,35500,31950],["C1410","2025-11-06","2025-11",5,1,2,326600,0],["C1411","2025-12-23","2025-12",3,3,1,38700,0],["C1412","2025-02-27","2025-02",0,1,0,209100,192372],["C1413","2025-08-26","2025-08",3,1,0,277100,224451],["C1414","2025-08-18","2025-08",0,2,0,75800,62156],["C1415","2025-03-04","2025-03",2,1,0,178300,142640],["C1416","2025-03-06","2025-03",5,1,1,150800,0],["C1417","2025-11-17","2025-11",3,3,1,20100,0],["C1418","2025-11-02","2025-11",5,1,0,178200,162162],["C1419","2025-10-05","2025-10",4,1,0,343900,316388],["C1420","2025-04-23","2025-04",1,2,0,81600,58752],["C1421","2025-09-30","2025-09",1,1,0,92500,61975],["C1422","2025-03-01","2025-03",5,1,0,128800,83720],["C1423","2025-10-26","2025-10",2,0,0,162600,125202],["C1424","2025-06-11","2025-06",5,1,1,56700,0],["C1425","2025-06-20","2025-06",5,2,0,97500,86775],["C1426","2025-06-10","2025-06",3,3,0,56100,50490],["C1427","2025-08-07","2025-08",5,2,0,114700,87172],["C1428","2025-09-14","2025-09",5,2,0,36100,34656],["C1429","2025-04-16","2025-04",1,0,0,44400,42624],["C1430","2025-05-10","2025-05",2,2,0,55400,42658],["C1431","2025-10-12","2025-10",5,1,0,288800,236816],["C1432","2025-07-08","2025-07",3,0,0,129300,122835],["C1433","2025-01-16","2025-01",0,2,0,80500,74060],["C1434","2025-11-12","2025-11",0,1,0,45300,43488],["C1435","2025-01-24","2025-01",0,3,0,46300,30558],["C1436","2025-10-07","2025-10",0,0,1,101000,0],["C1437","2025-02-14","2025-02",2,1,1,271400,0],["C1438","2025-12-31","2025-12",5,2,0,82600,67732],["C1439","2025-12-27","2025-12",2,0,0,182300,127610],["C1440","2025-04-27","2025-04",2,1,1,250800,0],["C1441","2025-09-15","2025-09",0,1,0,315600,302976],["C1442","2025-09-12","2025-09",1,3,0,6800,6052],["C1443","2025-01-04","2025-01",0,2,0,94900,66430],["C1444","2025-07-31","2025-07",5,0,0,194100,137811],["C1445","2025-05-21","2025-05",0,3,1,18600,0],["C1446","2025-10-24","2025-10",4,1,0,13300,9709],["C1447","2025-08-27","2025-08",2,1,0,311300,289509],["C1448","2025-04-16","2025-04",2,0,0,103400,72380],["C1449","2025-11-02","2025-11",1,1,1,212500,0],["C1450","2025-05-05","2025-05",0,1,0,283500,198450],["C1451","2025-05-18","2025-05",2,2,0,13100,11135],["C1452","2025-03-31","2025-03",3,3,0,6100,5978],["C1453","2025-06-23","2025-06",2,1,1,239400,0],["C1454","2025-08-28","2025-08",5,2,0,25600,24064],["C1455","2025-05-19","2025-05",0,3,1,53600,0],["C1456","2025-12-12","2025-12",5,0,2,48600,0],["C1457","2025-09-15","2025-09",3,2,0,73400,58720],["C1458","2025-10-01","2025-10",5,1,0,178000,131720],["C1459","2025-12-24","2025-12",0,0,1,186700,0],["C1460","2025-06-12","2025-06",3,3,0,6500,6110],["C1461","2025-01-04","2025-01",1,3,0,36600,30378],["C1462","2025-06-26","2025-06",2,3,2,45100,0],["C1463","2025-05-17","2025-05",1,3,0,57900,57321],["C1464","2025-10-06","2025-10",5,0,0,94000,87420],["C1465","2025-10-06","2025-10",0,1,0,326500,306910],["C1466","2025-05-28","2025-05",4,1,2,300600,0],["C1467","2025-03-30","2025-03",2,2,0,58000,54520],["C1468","2025-07-28","2025-07",4,3,0,11700,8892],["C1469","2025-05-23","2025-05",5,1,1,135500,0],["C1470","2025-12-24","2025-12",1,3,2,32000,0],["C1471","2025-06-20","2025-06",1,1,0,303600,236808],["C1472","2025-04-12","2025-04",4,1,0,210700,198058],["C1473","2025-12-07","2025-12",2,2,2,78000,0],["C1474","2025-12-26","2025-12",5,3,2,19600,0],["C1475","2025-02-19","2025-02",3,0,0,67900,46172],["C1476","2025-01-15","2025-01",1,3,1,40200,0],["C1477","2025-07-03","2025-07",2,1,2,231700,0],["C1478","2025-10-04","2025-10",2,1,0,328200,213330],["C1479","2025-11-16","2025-11",0,3,2,14300,0],["C1480","2025-10-28","2025-10",4,0,0,24200,23958],["C1481","2025-04-20","2025-04",2,2,0,118200,94560],["C1482","2025-02-28","2025-02",0,1,0,11300,11074],["C1483","2025-07-22","2025-07",2,2,1,113700,0],["C1484","2025-01-09","2025-01",5,1,1,199000,0],["C1485","2025-11-11","2025-11",5,3,0,33900,31527],["C1486","2025-02-02","2025-02",1,1,0,103500,74520],["C1487","2025-01-18","2025-01",0,1,0,334900,274618],["C1488","2025-04-15","2025-04",3,3,1,7600,0],["C1489","2025-08-15","2025-08",2,3,0,51500,43775],["C1490","2025-12-30","2025-12",0,2,0,29500,25960],["C1491","2025-10-31","2025-10",3,2,0,79000,71890],["C1492","2025-09-03","2025-09",5,2,0,40300,35464],["C1493","2025-04-24","2025-04",2,1,0,315200,302592],["C1494","2025-11-25","2025-11",0,2,0,118400,116032],["C1495","2025-11-08","2025-11",3,3,2,49000,0],["C1496","2025-02-08","2025-02",2,1,0,83400,74226],["C1497","2025-08-22","2025-08",4,2,0,73600,69184],["C1498","2025-12-25","2025-12",1,0,2,12300,0],["C1499","2025-02-08","2025-02",1,0,0,169100,155572],["C1500","2025-09-09","2025-09",3,3,0,40500,27135],["C1501","2025-08-31","2025-08",1,3,1,46500,0],["C1502","2025-11-24","2025-11",4,3,0,5600,5320],["C1503","2025-11-05","2025-11",0,2,0,23000,17020],["C1504","2025-11-14","2025-11",2,1,0,291400,276830],["C1505","2025-02-06","2025-02",0,1,0,201400,199386],["C1506","2025-07-09","2025-07",4,2,0,31600,25912],["C1507","2025-11-19","2025-11",4,0,2,19400,0],["C1508","2025-08-23","2025-08",5,2,1,53400,0],["C1509","2025-12-27","2025-12",0,0,1,193600,0],["C1510","2025-09-17","2025-09",3,3,1,19300,0],["C1511","2025-10-05","2025-10",0,1,0,179700,118602],["C1512","2025-04-18","2025-04",4,3,2,45100,0],["C1513","2025-09-03","2025-09",3,3,1,11500,0],["C1514","2025-12-27","2025-12",3,2,0,72200,59926],["C1515","2025-10-12","2025-10",5,2,1,66900,0],["C1516","2025-03-28","2025-03",4,2,1,92300,0],["C1517","2025-03-22","2025-03",0,2,1,72800,0],["C1518","2025-01-20","2025-01",3,1,1,252400,0],["C1519","2025-01-11","2025-01",5,1,0,220000,151800],["C1520","2025-06-11","2025-06",4,0,0,134800,119972],["C1521","2025-08-04","2025-08",2,1,0,29900,26312],["C1522","2025-08-27","2025-08",3,2,0,26400,17952],["C1523","2025-11-02","2025-11",1,0,1,93500,0],["C1524","2025-01-22","2025-01",3,3,0,14700,12789],["C1525","2025-01-06","2025-01",0,3,0,35600,28480],["C1526","2025-01-22","2025-01",2,2,0,107000,83460],["C1527","2025-09-20","2025-09",0,3,0,29000,27550],["C1528","2025-02-19","2025-02",0,2,0,80500,73255],["C1529","2025-01-13","2025-01",0,2,0,107600,78548],["C1530","2025-04-01","2025-04",2,2,0,17400,17400],["C1531","2025-08-22","2025-08",3,3,2,57700,0],["C1532","2025-02-27","2025-02",1,1,0,343400,223210],["C1533","2025-05-15","2025-05",4,2,1,22300,0],["C1534","2025-05-15","2025-05",5,2,1,93600,0],["C1535","2025-11-16","2025-11",0,0,0,58700,38742],["C1536","2025-09-17","2025-09",2,1,0,218600,212042],["C1537","2025-12-09","2025-12",0,2,0,119500,95600],["C1538","2025-08-11","2025-08",3,1,1,85400,0],["C1539","2025-03-19","2025-03",1,2,1,104200,0],["C1540","2025-04-05","2025-04",2,2,0,64000,52480],["C1541","2025-02-22","2025-02",1,2,0,22400,19488],["C1542","2025-10-14","2025-10",4,0,1,113400,0],["C1543","2025-06-20","2025-06",0,1,0,338500,311420],["C1544","2025-12-08","2025-12",3,2,0,35000,25550],["C1545","2025-05-26","2025-05",5,3,0,40500,28350],["C1546","2025-11-22","2025-11",2,2,0,70200,49140],["C1547","2025-03-07","2025-03",3,2,1,35400,0],["C1548","2025-03-29","2025-03",4,2,0,95400,88722],["C1549","2025-07-13","2025-07",0,3,0,43800,29346],["C1550","2025-03-02","2025-03",5,1,0,35800,31862],["C1551","2025-10-11","2025-10",3,3,2,53500,0],["C1552","2025-03-25","2025-03",0,1,0,167900,149431],["C1553","2025-01-05","2025-01",5,0,0,9900,9702],["C1554","2025-03-10","2025-03",1,1,0,338800,281204],["C1555","2025-11-25","2025-11",2,2,2,87700,0],["C1556","2025-08-11","2025-08",1,0,1,118400,0],["C1557","2025-08-26","2025-08",1,0,0,159700,110193],["C1558","2025-05-12","2025-05",3,2,0,98100,79461],["C1559","2025-12-27","2025-12",4,2,0,66400,45152],["C1560","2025-09-15","2025-09",3,1,0,298300,298300],["C1561","2025-11-22","2025-11",1,1,0,131900,114753],["C1562","2025-01-25","2025-01",2,2,0,86700,64158],["C1563","2025-04-20","2025-04",1,2,0,52000,39000],["C1564","2025-03-08","2025-03",5,3,0,48800,36600],["C1565","2025-05-01","2025-05",2,0,0,27500,26400],["C1566","2025-10-30","2025-10",5,0,0,77500,60450],["C1567","2025-07-09","2025-07",4,2,0,116600,103774],["C1568","2025-09-16","2025-09",2,2,0,74000,65860],["C1569","2025-05-02","2025-05",1,2,0,51400,49344],["C1570","2025-11-30","2025-11",3,3,0,53800,51110],["C1571","2025-05-28","2025-05",3,0,0,89400,85824],["C1572","2025-01-20","2025-01",5,0,0,147300,134043],["C1573","2025-11-19","2025-11",1,1,2,230200,0],["C1574","2025-11-17","2025-11",3,3,1,49200,0],["C1575","2025-12-31","2025-12",2,0,0,176900,152134],["C1576","2025-09-16","2025-09",4,3,1,6600,0],["C1577","2025-06-20","2025-06",0,1,0,110300,91549],["C1578","2025-04-08","2025-04",1,2,0,104600,81588],["C1579","2025-07-28","2025-07",1,2,0,113400,90720],["C1580","2025-02-12","2025-02",3,0,0,179800,118668],["C1581","2025-08-21","2025-08",1,0,2,54700,0],["C1582","2025-04-02","2025-04",4,2,0,10100,7171],["C1583","2025-01-22","2025-01",0,0,0,196700,161294],["C1584","2025-07-28","2025-07",4,3,0,9000,8010],["C1585","2025-09-28","2025-09",0,1,0,321000,282480],["C1586","2025-11-14","2025-11",3,0,0,39400,33490],["C1587","2025-01-12","2025-01",5,3,2,59500,0],["C1588","2025-06-01","2025-06",2,2,0,95000,92150],["C1589","2025-08-24","2025-08",5,1,0,314100,251280],["C1590","2025-06-01","2025-06",3,1,0,16400,12464],["C1591","2025-08-14","2025-08",1,0,0,16100,12397],["C1592","2025-10-02","2025-10",5,1,0,195400,144596],["C1593","2025-09-17","2025-09",2,3,1,45800,0],["C1594","2025-10-28","2025-10",3,2,0,82100,66501],["C1595","2025-08-26","2025-08",1,2,0,34000,31280],["C1596","2025-08-03","2025-08",1,0,0,171000,126540],["C1597","2025-06-15","2025-06",5,1,0,282800,183820],["C1598","2025-10-14","2025-10",1,2,0,72200,53428],["C1599","2025-04-08","2025-04",0,3,0,17900,11993],["C1600","2025-10-25","2025-10",1,0,0,105100,101947],["C1601","2025-11-26","2025-11",2,2,0,48500,44135],["C1602","2025-08-05","2025-08",3,0,1,86100,0],["C1603","2025-10-08","2025-10",4,1,0,286200,263304],["C1604","2025-08-23","2025-08",4,2,1,34300,0],["C1605","2025-06-12","2025-06",1,2,0,119200,90592],["C1606","2025-09-09","2025-09",1,1,0,276600,201918],["C1607","2025-12-10","2025-12",2,3,0,28000,20720],["C1608","2025-07-13","2025-07",4,2,0,25400,20320],["C1609","2025-05-04","2025-05",1,0,0,53000,43990],["C1610","2025-07-08","2025-07",3,1,0,110900,88720],["C1611","2025-10-25","2025-10",3,1,0,276900,274131],["C1612","2025-06-29","2025-06",4,0,0,186200,184338],["C1613","2025-08-24","2025-08",2,0,0,115000,92000],["C1614","2025-12-31","2025-12",0,0,0,120200,87746],["C1615","2025-11-15","2025-11",2,0,0,116300,83736],["C1616","2025-09-21","2025-09",1,1,2,277900,0],["C1617","2025-10-13","2025-10",0,2,0,102700,68809],["C1618","2025-01-29","2025-01",0,1,0,189900,159516],["C1619","2025-07-15","2025-07",5,2,0,99400,87472],["C1620","2025-11-06","2025-11",2,3,0,24900,16932],["C1621","2025-07-12","2025-07",5,0,0,194200,135940],["C1622","2025-08-22","2025-08",5,3,0,39800,26268],["C1623","2025-06-25","2025-06",1,2,0,22100,17017],["C1624","2025-05-02","2025-05",5,0,0,37800,33642],["C1625","2025-01-06","2025-01",5,2,0,27000,21330],["C1626","2025-01-07","2025-01",1,2,0,107500,80625],["C1627","2025-08-04","2025-08",0,0,1,105300,0],["C1628","2025-08-10","2025-08",4,1,0,276300,268011],["C1629","2025-02-23","2025-02",2,3,0,6600,6468],["C1630","2025-11-03","2025-11",5,3,0,44500,40495],["C1631","2025-04-04","2025-04",1,3,1,52800,0],["C1632","2025-06-15","2025-06",2,3,0,37200,24924],["C1633","2025-11-08","2025-11",0,0,1,78500,0],["C1634","2025-09-15","2025-09",0,1,1,341100,0],["C1635","2025-05-11","2025-05",5,0,0,122100,101343],["C1636","2025-12-12","2025-12",3,1,0,251000,245980],["C1637","2025-01-22","2025-01",1,2,0,99300,95328],["C1638","2025-07-01","2025-07",5,1,0,126100,100880],["C1639","2025-07-12","2025-07",2,0,0,160600,157388],["C1640","2025-06-29","2025-06",2,3,0,32000,31360],["C1641","2025-03-28","2025-03",4,2,1,108900,0],["C1642","2025-12-02","2025-12",3,1,1,65600,0],["C1643","2025-12-16","2025-12",4,3,1,39900,0],["C1644","2025-10-21","2025-10",1,0,0,197400,151998],["C1645","2025-11-26","2025-11",1,1,0,18000,14040],["C1646","2025-11-12","2025-11",3,1,0,88600,82398],["C1647","2025-02-24","2025-02",5,2,0,72900,55404],["C1648","2025-03-02","2025-03",1,2,1,113500,0],["C1649","2025-03-11","2025-03",1,1,2,40700,0],["C1650","2025-01-04","2025-01",0,2,0,102800,93548],["C1651","2025-11-13","2025-11",3,3,1,16500,0],["C1652","2025-10-22","2025-10",1,3,0,27100,22493],["C1653","2025-07-20","2025-07",5,2,0,65800,51324],["C1654","2025-12-23","2025-12",4,1,0,81800,62986],["C1655","2025-09-23","2025-09",4,0,0,60900,52983],["C1656","2025-08-30","2025-08",5,3,1,27800,0],["C1657","2025-07-21","2025-07",4,2,0,89700,74451],["C1658","2025-11-16","2025-11",3,2,0,15800,15168],["C1659","2025-10-05","2025-10",1,2,1,94200,0],["C1660","2025-06-30","2025-06",3,1,1,266500,0],["C1661","2025-01-24","2025-01",3,2,1,61800,0],["C1662","2025-07-09","2025-07",3,3,0,28100,21637],["C1663","2025-05-01","2025-05",3,1,1,311800,0],["C1664","2025-03-08","2025-03",1,1,1,143500,0],["C1665","2025-02-20","2025-02",4,2,0,31600,23384],["C1666","2025-10-12","2025-10",2,3,1,32300,0],["C1667","2025-06-29","2025-06",1,0,0,36900,25461],["C1668","2025-02-20","2025-02",2,3,0,17300,16781],["C1669","2025-08-28","2025-08",5,0,0,76200,63246],["C1670","2025-04-19","2025-04",0,0,0,186500,121225],["C1671","2025-02-16","2025-02",5,0,0,9800,9506],["C1672","2025-11-18","2025-11",5,0,0,59200,39664],["C1673","2025-05-27","2025-05",2,0,2,194200,0],["C1674","2025-11-13","2025-11",4,1,1,291900,0],["C1675","2025-11-21","2025-11",5,2,0,44000,29040],["C1676","2025-01-31","2025-01",1,1,0,149100,146118],["C1677","2025-05-18","2025-05",2,2,0,33700,29656],["C1678","2025-02-04","2025-02",4,3,0,23200,22272],["C1679","2025-03-17","2025-03",3,1,0,127700,94498],["C1680","2025-09-22","2025-09",0,2,0,85700,69417],["C1681","2025-11-04","2025-11",2,1,2,37600,0],["C1682","2025-03-29","2025-03",2,2,0,75700,75700],["C1683","2025-07-15","2025-07",1,0,0,131200,110208],["C1684","2025-10-01","2025-10",4,3,0,41700,31692],["C1685","2025-10-28","2025-10",2,3,0,22200,21312],["C1686","2025-08-07","2025-08",3,0,0,154000,118580],["C1687","2025-02-28","2025-02",2,2,0,86000,65360],["C1688","2025-08-08","2025-08",2,0,0,80200,60952],["C1689","2025-09-23","2025-09",5,3,0,41300,34279],["C1690","2025-12-15","2025-12",2,1,0,67100,61732],["C1691","2025-11-29","2025-11",2,0,0,167800,134240],["C1692","2025-08-20","2025-08",1,1,2,119900,0],["C1693","2025-02-19","2025-02",5,0,0,28800,25632],["C1694","2025-10-19","2025-10",3,0,1,171100,0],["C1695","2025-12-15","2025-12",4,2,0,119400,111042],["C1696","2025-05-12","2025-05",0,2,0,88100,81052],["C1697","2025-02-03","2025-02",5,1,1,161000,0],["C1698","2025-02-28","2025-02",5,0,0,105800,92046],["C1699","2025-05-12","2025-05",0,3,0,25800,24252],["C1700","2025-05-10","2025-05",0,2,0,36500,24090],["C1701","2025-03-12","2025-03",0,3,0,24600,17712],["C1702","2025-05-08","2025-05",0,3,1,23200,0],["C1703","2025-04-04","2025-04",0,0,0,128100,105042],["C1704","2025-12-24","2025-12",5,2,0,6400,4224],["C1705","2025-01-07","2025-01",4,1,0,17500,14700],["C1706","2025-02-06","2025-02",1,3,1,42500,0],["C1707","2025-02-28","2025-02",1,2,1,5800,0],["C1708","2025-10-31","2025-10",5,0,0,177500,142000],["C1709","2025-07-27","2025-07",2,2,0,68200,61380],["C1710","2025-04-21","2025-04",1,1,0,261800,248710],["C1711","2025-03-12","2025-03",1,0,0,70700,45955],["C1712","2025-10-23","2025-10",5,2,0,48000,32160],["C1713","2025-05-15","2025-05",1,3,0,54600,49686],["C1714","2025-01-03","2025-01",1,2,0,38000,33440],["C1715","2025-10-21","2025-10",0,0,0,32800,21648],["C1716","2025-12-18","2025-12",1,0,1,193300,0],["C1717","2025-12-17","2025-12",4,3,2,51200,0],["C1718","2025-10-03","2025-10",4,3,1,49400,0],["C1719","2025-10-05","2025-10",2,2,1,62500,0],["C1720","2025-09-14","2025-09",2,2,0,60400,57984],["C1721","2025-09-05","2025-09",2,3,0,8900,6764],["C1722","2025-05-28","2025-05",3,1,0,224300,206356],["C1723","2025-01-19","2025-01",1,1,1,251900,0],["C1724","2025-04-12","2025-04",1,3,0,12000,11400],["C1725","2025-08-22","2025-08",0,1,1,35800,0],["C1726","2025-08-08","2025-08",4,3,0,24100,18798],["C1727","2025-05-15","2025-05",0,0,1,113200,0],["C1728","2025-08-19","2025-08",2,2,0,92500,82325],["C1729","2025-09-07","2025-09",1,0,1,96600,0],["C1730","2025-02-15","2025-02",2,0,1,147400,0],["C1731","2025-10-21","2025-10",3,2,0,29300,19338],["C1732","2025-05-26","2025-05",2,2,0,9400,7708],["C1733","2025-12-21","2025-12",3,2,1,109600,0],["C1734","2025-10-02","2025-10",2,2,0,115500,97020],["C1735","2025-05-18","2025-05",1,1,1,287200,0],["C1736","2025-10-19","2025-10",1,3,0,52200,48546],["C1737","2025-04-06","2025-04",3,0,0,113900,108205],["C1738","2025-01-05","2025-01",1,0,0,18700,15147],["C1739","2025-06-14","2025-06",2,0,0,149200,131296],["C1740","2025-07-09","2025-07",4,0,1,51800,0],["C1741","2025-04-30","2025-04",5,1,1,108400,0],["C1742","2025-07-03","2025-07",1,2,0,18700,17204],["C1743","2025-09-16","2025-09",3,3,1,25200,0],["C1744","2025-09-15","2025-09",3,2,0,106100,78514],["C1745","2025-06-13","2025-06",0,0,0,119300,104984],["C1746","2025-05-11","2025-05",4,2,0,71300,47771],["C1747","2025-08-29","2025-08",1,3,1,58800,0],["C1748","2025-01-20","2025-01",0,3,0,7500,5850],["C1749","2025-01-02","2025-01",3,1,0,261200,195900],["C1750","2025-04-26","2025-04",2,3,2,50900,0],["C1751","2025-11-26","2025-11",0,0,2,7000,0],["C1752","2025-08-27","2025-08",5,3,1,12500,0],["C1753","2025-06-14","2025-06",2,3,2,56900,0],["C1754","2025-04-28","2025-04",2,0,0,160600,138116],["C1755","2025-07-05","2025-07",5,0,1,36300,0],["C1756","2025-05-05","2025-05",0,1,1,127000,0],["C1757","2025-04-03","2025-04",4,1,0,27500,25850],["C1758","2025-09-11","2025-09",3,1,0,167200,160512],["C1759","2025-09-04","2025-09",4,1,0,311800,289974],["C1760","2025-06-06","2025-06",5,0,1,21900,0],["C1761","2025-07-12","2025-07",5,0,0,10900,10464],["C1762","2025-05-03","2025-05",4,2,0,64400,47012],["C1763","2025-03-04","2025-03",3,2,1,22600,0],["C1764","2025-01-05","2025-01",0,3,0,38400,26112],["C1765","2025-11-30","2025-11",1,0,0,146900,110175],["C1766","2025-06-23","2025-06",0,3,0,46200,31878],["C1767","2025-10-06","2025-10",5,2,0,71400,47838],["C1768","2025-02-26","2025-02",2,1,1,140300,0],["C1769","2025-10-06","2025-10",5,1,0,316600,297604],["C1770","2025-08-22","2025-08",1,3,0,29200,27740],["C1771","2025-10-13","2025-10",2,0,2,107200,0],["C1772","2025-10-20","2025-10",1,3,0,33200,29880],["C1773","2025-07-15","2025-07",3,3,1,27700,0],["C1774","2025-07-24","2025-07",3,1,0,237300,158991],["C1775","2025-05-20","2025-05",3,3,0,15200,10944],["C1776","2025-11-12","2025-11",4,1,0,330200,307086],["C1777","2025-02-26","2025-02",5,1,0,201200,183092],["C1778","2025-06-18","2025-06",5,2,0,8100,6318],["C1779","2025-06-20","2025-06",5,1,0,170800,162260],["C1780","2025-12-26","2025-12",2,1,0,121600,94848],["C1781","2025-03-31","2025-03",5,3,1,19800,0],["C1782","2025-11-10","2025-11",0,1,0,228600,214884],["C1783","2025-04-07","2025-04",4,3,0,49300,41412],["C1784","2025-05-08","2025-05",4,3,0,13800,13662],["C1785","2025-10-27","2025-10",3,1,1,113500,0],["C1786","2025-01-01","2025-01",4,3,1,25900,0],["C1787","2025-02-08","2025-02",5,1,0,255800,255800],["C1788","2025-03-26","2025-03",0,0,0,54500,37605],["C1789","2025-12-01","2025-12",2,3,2,51600,0],["C1790","2025-05-19","2025-05",0,3,0,38500,32340],["C1791","2025-09-03","2025-09",4,2,1,42500,0],["C1792","2025-05-01","2025-05",3,0,0,113000,85880],["C1793","2025-04-14","2025-04",1,0,0,53300,44772],["C1794","2025-01-26","2025-01",5,3,0,25200,22428],["C1795","2025-06-27","2025-06",2,1,0,68500,61650],["C1796","2025-12-11","2025-12",0,1,0,49900,32934],["C1797","2025-01-27","2025-01",3,3,1,20300,0],["C1798","2025-05-14","2025-05",1,1,0,143100,114480],["C1799","2025-11-19","2025-11",4,1,0,326300,261040],["C1800","2025-10-22","2025-10",1,1,1,146000,0],["C1801","2025-09-27","2025-09",0,2,0,10800,10692],["C1802","2025-06-12","2025-06",3,0,0,161500,121125],["C1803","2025-11-20","2025-11",2,2,0,23600,15812],["C1804","2025-04-03","2025-04",2,2,0,88100,86338],["C1805","2025-03-08","2025-03",1,1,1,344400,0],["C1806","2025-03-10","2025-03",2,3,1,7900,0],["C1807","2025-10-09","2025-10",3,3,1,56000,0],["C1808","2025-10-17","2025-10",4,0,0,191900,157358],["C1809","2025-10-04","2025-10",4,1,0,325500,309225],["C1810","2025-08-31","2025-08",2,3,1,55300,0],["C1811","2025-10-27","2025-10",0,2,0,32800,31160],["C1812","2025-01-26","2025-01",0,0,0,85100,68931],["C1813","2025-06-16","2025-06",1,0,0,43200,31104],["C1814","2025-01-17","2025-01",0,2,0,91000,78260],["C1815","2025-12-31","2025-12",5,1,1,43900,0],["C1816","2025-11-14","2025-11",0,0,0,39900,29925],["C1817","2025-09-15","2025-09",1,0,1,22300,0],["C1818","2025-11-07","2025-11",0,1,0,60300,57285],["C1819","2025-12-07","2025-12",3,2,0,95000,90250],["C1820","2025-08-23","2025-08",1,2,0,67200,57792],["C1821","2025-05-10","2025-05",5,2,0,68000,53040],["C1822","2025-08-18","2025-08",3,3,0,59100,43734],["C1823","2025-07-07","2025-07",2,2,0,111400,103602],["C1824","2025-08-08","2025-08",3,2,0,7900,5451],["C1825","2025-06-26","2025-06",3,2,0,99500,68655],["C1826","2025-02-21","2025-02",3,2,1,92100,0],["C1827","2025-03-09","2025-03",2,1,0,48900,46455],["C1828","2025-06-28","2025-06",4,2,0,70300,49913],["C1829","2025-06-20","2025-06",1,0,0,34100,24552],["C1830","2025-12-05","2025-12",4,1,0,148600,136712],["C1831","2025-05-10","2025-05",1,2,0,98600,85782],["C1832","2025-12-04","2025-12",0,0,2,93100,0],["C1833","2025-03-24","2025-03",1,0,0,9600,8832],["C1834","2025-10-11","2025-10",4,3,1,59700,0],["C1835","2025-05-29","2025-05",4,2,0,49000,36260],["C1836","2025-07-12","2025-07",2,3,1,52600,0],["C1837","2025-04-15","2025-04",4,3,2,21800,0],["C1838","2025-07-18","2025-07",0,3,0,46400,38048],["C1839","2025-12-24","2025-12",0,1,0,42100,35785],["C1840","2025-06-14","2025-06",3,3,1,37700,0],["C1841","2025-02-11","2025-02",0,1,2,51800,0],["C1842","2025-10-08","2025-10",3,2,1,15900,0],["C1843","2025-03-29","2025-03",3,0,0,21100,20045],["C1844","2025-06-07","2025-06",1,2,0,25500,22950],["C1845","2025-10-22","2025-10",4,3,0,9900,9702],["C1846","2025-11-01","2025-11",1,0,0,110800,91964],["C1847","2025-12-02","2025-12",0,1,0,176900,152134],["C1848","2025-06-27","2025-06",0,1,0,180400,151536],["C1849","2025-10-11","2025-10",3,0,0,164700,146583],["C1850","2025-02-03","2025-02",1,1,0,183100,137325],["C1851","2025-08-12","2025-08",4,1,0,20400,17952],["C1852","2025-08-07","2025-08",5,2,0,13500,9855],["C1853","2025-12-04","2025-12",1,1,2,81000,0],["C1854","2025-09-12","2025-09",2,0,0,74200,50456],["C1855","2025-08-30","2025-08",3,1,0,268600,193392],["C1856","2025-07-01","2025-07",4,3,0,35800,30788],["C1857","2025-04-27","2025-04",5,0,1,172700,0],["C1858","2025-12-01","2025-12",1,1,2,264300,0],["C1859","2025-10-25","2025-10",5,1,0,197900,134572],["C1860","2025-01-23","2025-01",5,0,0,172000,137600],["C1861","2025-01-22","2025-01",4,1,0,85800,59202],["C1862","2025-11-13","2025-11",1,1,1,162900,0],["C1863","2025-03-19","2025-03",5,1,0,111900,88401],["C1864","2025-11-19","2025-11",5,3,2,50800,0],["C1865","2025-08-14","2025-08",3,3,2,5500,0],["C1866","2025-08-27","2025-08",5,1,1,213900,0],["C1867","2025-02-09","2025-02",1,2,0,9200,8832],["C1868","2025-10-29","2025-10",2,3,0,58800,55860],["C1869","2025-07-24","2025-07",0,1,0,18300,15006],["C1870","2025-01-05","2025-01",3,3,0,30800,27104],["C1871","2025-12-19","2025-12",3,0,0,69900,48930],["C1872","2025-03-31","2025-03",4,3,1,48200,0],["C1873","2025-08-29","2025-08",1,1,0,114700,105524],["C1874","2025-01-05","2025-01",2,0,0,37300,28348],["C1875","2025-11-23","2025-11",4,2,0,30700,22718],["C1876","2025-07-30","2025-07",3,2,0,114400,102960],["C1877","2025-11-16","2025-11",4,1,0,300400,288384],["C1878","2025-10-26","2025-10",4,2,0,23600,22656],["C1879","2025-11-11","2025-11",5,0,0,91600,90684],["C1880","2025-07-21","2025-07",2,0,0,184700,153301],["C1881","2025-04-06","2025-04",2,2,0,87100,80132],["C1882","2025-02-01","2025-02",3,2,0,40600,38976],["C1883","2025-04-04","2025-04",1,3,0,53700,49404],["C1884","2025-07-27","2025-07",5,0,0,23500,17155],["C1885","2025-05-12","2025-05",3,1,1,134800,0],["C1886","2025-08-30","2025-08",3,3,1,7500,0],["C1887","2025-12-02","2025-12",3,2,0,82500,79200],["C1888","2025-06-26","2025-06",3,0,0,100000,79000],["C1889","2025-10-28","2025-10",4,0,1,189700,0],["C1890","2025-08-26","2025-08",5,3,0,48000,32160],["C1891","2025-09-07","2025-09",5,1,1,90600,0],["C1892","2025-03-24","2025-03",5,0,0,35000,32550],["C1893","2025-10-19","2025-10",0,0,0,193700,151086],["C1894","2025-01-27","2025-01",1,0,0,174600,164124],["C1895","2025-12-28","2025-12",5,3,0,41000,29520],["C1896","2025-03-06","2025-03",4,0,0,60400,56172],["C1897","2025-05-09","2025-05",1,1,1,116800,0],["C1898","2025-01-17","2025-01",1,3,1,22600,0],["C1899","2025-08-14","2025-08",3,3,1,46900,0],["C1900","2025-09-04","2025-09",5,1,0,33900,29832],["C1901","2025-12-12","2025-12",0,1,2,242000,0],["C1902","2025-09-14","2025-09",1,2,0,70300,52725],["C1903","2025-11-03","2025-11",0,2,2,49400,0],["C1904","2025-07-04","2025-07",2,3,0,27000,27000],["C1905","2025-04-10","2025-04",4,0,0,180500,157035],["C1906","2025-10-07","2025-10",1,0,0,101900,73368],["C1907","2025-12-10","2025-12",3,0,0,184600,175370],["C1908","2025-03-28","2025-03",5,1,0,163600,109612],["C1909","2025-05-11","2025-05",2,0,1,13300,0],["C1910","2025-01-28","2025-01",3,0,0,164700,139995],["C1911","2025-10-11","2025-10",3,2,1,33400,0],["C1912","2025-12-23","2025-12",0,2,2,83200,0],["C1913","2025-11-02","2025-11",1,2,0,114500,79005],["C1914","2025-11-12","2025-11",1,0,0,49100,41244],["C1915","2025-07-15","2025-07",0,1,0,108900,87120],["C1916","2025-08-30","2025-08",5,2,0,9700,9021],["C1917","2025-05-05","2025-05",5,0,1,12600,0],["C1918","2025-06-07","2025-06",0,2,0,102400,68608],["C1919","2025-03-12","2025-03",3,3,0,16800,15456],["C1920","2025-05-30","2025-05",2,0,0,105200,85212],["C1921","2025-11-20","2025-11",3,0,0,60200,46956],["C1922","2025-03-08","2025-03",3,3,1,57100,0],["C1923","2025-11-08","2025-11",3,3,0,37600,28200],["C1924","2025-03-11","2025-03",5,0,0,20000,15200],["C1925","2025-03-06","2025-03",3,1,0,179300,154198],["C1926","2025-04-09","2025-04",2,0,0,117300,103224],["C1927","2025-09-02","2025-09",4,3,0,35900,31592],["C1928","2025-12-08","2025-12",5,3,2,11200,0],["C1929","2025-07-29","2025-07",4,0,0,39700,27393],["C1930","2025-09-25","2025-09",3,2,0,37200,29016],["C1931","2025-01-14","2025-01",2,3,0,39100,28543],["C1932","2025-11-08","2025-11",2,1,0,38800,30264],["C1933","2025-11-14","2025-11",2,2,0,78600,57378],["C1934","2025-02-04","2025-02",2,1,0,191500,187670],["C1935","2025-04-30","2025-04",5,1,0,296400,293436],["C1936","2025-09-05","2025-09",5,2,0,67100,59719],["C1937","2025-10-30","2025-10",0,1,1,9200,0],["C1938","2025-03-30","2025-03",0,1,0,285000,242250],["C1939","2025-08-30","2025-08",3,2,0,71700,50190],["C1940","2025-01-01","2025-01",1,0,0,127800,97128],["C1941","2025-07-05","2025-07",0,3,0,16800,13776],["C1942","2025-02-04","2025-02",4,0,0,79800,74214],["C1943","2025-05-30","2025-05",1,2,0,110600,101752],["C1944","2025-06-07","2025-06",3,0,1,129700,0],["C1945","2025-05-27","2025-05",1,1,0,168800,145168],["C1946","2025-10-24","2025-10",4,3,0,30200,21140],["C1947","2025-09-16","2025-09",5,2,0,48000,35520],["C1948","2025-03-25","2025-03",3,2,0,54900,41175],["C1949","2025-10-10","2025-10",1,0,0,181900,134606],["C1950","2025-05-01","2025-05",1,2,0,99900,64935],["C1951","2025-09-02","2025-09",2,3,0,45800,34808],["C1952","2025-03-02","2025-03",4,3,0,52600,41028],["C1953","2025-11-25","2025-11",3,0,2,14200,0],["C1954","2025-07-13","2025-07",4,1,0,310800,217560],["C1955","2025-08-31","2025-08",1,3,0,26900,22327],["C1956","2025-10-31","2025-10",0,1,1,324300,0],["C1957","2025-06-07","2025-06",3,2,0,112800,111672],["C1958","2025-09-08","2025-09",0,0,0,127400,98098],["C1959","2025-08-25","2025-08",0,3,0,36500,26645],["C1960","2025-07-17","2025-07",4,3,0,49100,36334],["C1961","2025-04-30","2025-04",0,0,0,116600,109604],["C1962","2025-12-27","2025-12",2,3,2,14000,0],["C1963","2025-10-21","2025-10",2,0,0,97500,65325],["C1964","2025-05-17","2025-05",2,3,0,52200,44892],["C1965","2025-12-01","2025-12",3,0,0,117700,84744],["C1966","2025-10-26","2025-10",3,0,0,183500,141295],["C1967","2025-03-29","2025-03",2,2,0,94600,83248],["C1968","2025-03-11","2025-03",4,3,1,43400,0],["C1969","2025-09-09","2025-09",0,1,1,316000,0],["C1970","2025-07-20","2025-07",2,1,1,336900,0],["C1971","2025-04-01","2025-04",4,2,0,14300,10296],["C1972","2025-07-24","2025-07",5,2,1,102700,0],["C1973","2025-02-11","2025-02",1,0,1,101700,0],["C1974","2025-12-03","2025-12",4,1,0,189800,161330],["C1975","2025-10-16","2025-10",5,1,0,50900,36139],["C1976","2025-08-29","2025-08",0,3,1,44600,0],["C1977","2025-02-02","2025-02",1,3,1,54000,0],["C1978","2025-11-23","2025-11",5,0,0,125900,98202],["C1979","2025-02-16","2025-02",0,0,0,183400,139384],["C1980","2025-04-10","2025-04",3,3,0,32600,23798],["C1981","2025-07-23","2025-07",5,1,0,314800,226656],["C1982","2025-08-09","2025-08",2,1,1,25600,0],["C1983","2025-03-17","2025-03",1,1,0,269600,180632],["C1984","2025-03-22","2025-03",1,2,0,110700,100737],["C1985","2025-05-23","2025-05",3,2,0,31700,22507],["C1986","2025-07-09","2025-07",5,0,0,74800,72556],["C1987","2025-05-01","2025-05",3,3,0,57800,41038],["C1988","2025-03-01","2025-03",1,3,0,44600,40140],["C1989","2025-07-28","2025-07",1,1,0,31800,21306],["C1990","2025-10-15","2025-10",3,0,1,134200,0],["C1991","2025-06-23","2025-06",3,3,0,46900,45493],["C1992","2025-04-02","2025-04",2,2,0,78500,66725],["C1993","2025-01-01","2025-01",4,1,0,167400,147312],["C1994","2025-02-23","2025-02",2,1,0,115000,94300],["C1995","2025-02-08","2025-02",4,3,2,43500,0],["C1996","2025-12-07","2025-12",4,1,1,244300,0],["C1997","2025-12-02","2025-12",3,1,0,109200,85176],["C1998","2025-07-10","2025-07",1,1,0,315600,243012],["C1999","2025-11-08","2025-11",5,1,0,179900,174503],["C2000","2025-08-12","2025-08",3,3,0,58600,50396]]};
+    const STATES = RAW.states;
+    const POLICIES = RAW.policies;
+    const STATUSES = RAW.statuses;
+    const ALL_ROWS = RAW.rows; // [ClaimID, ClaimDate, YearMonth, StateIdx, PolicyIdx, StatusIdx, ClaimedINR, PaidINR]
+    const MONTHS = [...new Set(ALL_ROWS.map(r => r[2]))].sort();
+    const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const COLORS = {
+      paid: "#0f766e",
+      rejected: "#dc2626",
+      pending: "#d97706",
+      blue: "#2563eb",
+      navy: "#1e3a5f"
+    };
+
+    const state = {
+      quarter: "ALL",
+      policy: "ALL",
+      region: "ALL",
+      month: "ALL",
+      status: "ALL",
+      search: "",
+      trendMode: "claimed",
+      policyRateMode: "all",
+      stateMetric: "rejAll",
+      heatmapMode: "all",
+      sortCol: 1,
+      sortDir: "desc",
+      page: 1,
+      pageSize: 15
+    };
+
+    // Formatters (Indian numbering system)
+    const fmtNum = n => Math.round(n).toLocaleString("en-IN");
+    const fmtINR = n => "₹" + Math.round(n).toLocaleString("en-IN");
+    const fmtShortINR = n => {
+      const abs = Math.abs(n);
+      if (abs >= 1e7) return "₹" + (n / 1e7).toFixed(2) + " Cr";
+      if (abs >= 1e5) return "₹" + (n / 1e5).toFixed(2) + " L";
+      if (abs >= 1e3) return "₹" + (n / 1e3).toFixed(1) + "K";
+      return "₹" + Math.round(n);
+    };
+    const fmtPct = (v, d = 1) => (isFinite(v) ? v.toFixed(d) : "0.0") + "%";
+    const getQuarter = ym => "Q" + (Math.floor((parseInt(ym.slice(5, 7), 10) - 1) / 3) + 1);
+    const shortMonth = ym => MONTH_LABELS[parseInt(ym.slice(5, 7), 10) - 1] || ym;
+
+    // Tooltip helpers
+    const tt = document.getElementById("tooltip");
+    function showTip(e, title, pairs) {
+      tt.innerHTML = `<div class="tt-title">${title}</div>` +
+        pairs.map(([k, v]) => `<div class="tt-row"><span style="opacity:.78">${k}</span><strong>${v}</strong></div>`).join("");
+      tt.style.opacity = "1";
+      moveTip(e);
+    }
+    function moveTip(e) {
+      const pad = 14;
+      let x = e.clientX + pad;
+      let y = e.clientY + pad;
+      if (x + tt.offsetWidth > window.innerWidth - 10) x = e.clientX - tt.offsetWidth - pad;
+      if (y + tt.offsetHeight > window.innerHeight - 10) y = e.clientY - tt.offsetHeight - pad;
+      tt.style.left = Math.max(8, x) + "px";
+      tt.style.top = Math.max(8, y) + "px";
+    }
+    function hideTip() { tt.style.opacity = "0"; }
+
+    // Populate dropdowns
+    const policySelect = document.getElementById("policySelect");
+    POLICIES.forEach((p, i) => policySelect.insertAdjacentHTML("beforeend", `<option value="${i}">${p}</option>`));
+    const stateSelect = document.getElementById("stateSelect");
+    STATES.forEach((s, i) => stateSelect.insertAdjacentHTML("beforeend", `<option value="${i}">${s}</option>`));
+    const monthSelect = document.getElementById("monthSelect");
+    MONTHS.forEach(m => monthSelect.insertAdjacentHTML("beforeend", `<option value="${m}">${shortMonth(m)} 2025 (${m})</option>`));
+
+    function getFilteredRows(ignoreSearch = false) {
+      const q = state.search.trim().toLowerCase();
+      return ALL_ROWS.filter(r => {
+        if (state.quarter !== "ALL" && getQuarter(r[2]) !== state.quarter) return false;
+        if (state.policy !== "ALL" && String(r[4]) !== String(state.policy)) return false;
+        if (state.region !== "ALL" && String(r[3]) !== String(state.region)) return false;
+        if (state.month !== "ALL" && r[2] !== state.month) return false;
+        if (state.status !== "ALL" && STATUSES[r[5]] !== state.status) return false;
+        if (!ignoreSearch && q) {
+          const hay = `${r[0]} ${r[1]} ${STATES[r[3]]} ${POLICIES[r[4]]} ${STATUSES[r[5]]}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function agg(rows) {
+      let paid = 0, rej = 0, pen = 0, claimed = 0, paidAmt = 0, paidClaimed = 0, penExp = 0, rejVal = 0;
+      for (const r of rows) {
+        const s = r[5], cl = r[6], pd = r[7];
+        claimed += cl;
+        paidAmt += pd;
+        if (s === 0) { paid++; paidClaimed += cl; }
+        else if (s === 1) { rej++; rejVal += cl; }
+        else { pen++; penExp += cl; }
+      }
+      const n = rows.length;
+      const resolved = paid + rej;
+      return {
+        n, paid, rej, pen, resolved, claimed, paidAmt, paidClaimed, penExp, rejVal,
+        payoutRatio: claimed ? (paidAmt / claimed) * 100 : 0,
+        settlementRatio: paidClaimed ? (paidAmt / paidClaimed) * 100 : 0,
+        rejAll: n ? (rej / n) * 100 : 0,
+        rejRes: resolved ? (rej / resolved) * 100 : 0,
+        penRate: n ? (pen / n) * 100 : 0,
+        avgClaim: n ? claimed / n : 0
+      };
+    }
+
+    function renderChips() {
+      const chips = [];
+      if (state.quarter !== "ALL") chips.push(["Quarter: " + state.quarter, () => state.quarter = "ALL"]);
+      if (state.month !== "ALL") chips.push(["Month: " + shortMonth(state.month) + " 2025", () => state.month = "ALL"]);
+      if (state.policy !== "ALL") chips.push(["Policy: " + POLICIES[state.policy], () => state.policy = "ALL"]);
+      if (state.region !== "ALL") chips.push(["State: " + STATES[state.region], () => state.region = "ALL"]);
+      if (state.status !== "ALL") chips.push(["Status: " + state.status, () => state.status = "ALL"]);
+      const el = document.getElementById("activeChips");
+      el.innerHTML = "";
+      chips.forEach(([label, fn]) => {
+        const span = document.createElement("span");
+        span.className = "chip";
+        span.innerHTML = `${label} <button aria-label="Remove filter">&times;</button>`;
+        span.querySelector("button").onclick = () => { fn(); state.page = 1; syncControls(); render(); };
+        el.appendChild(span);
+      });
+    }
+
+    function renderKPIs(m) {
+      const cards = [
+        { title: "Total Claims", val: fmtNum(m.n), sub: `${fmtNum(m.paid)} paid &middot; ${fmtNum(m.rej)} rejected`, accent: "var(--navy)" },
+        { title: "Total Claimed", val: fmtShortINR(m.claimed), sub: `Avg claim: ${fmtShortINR(m.avgClaim)}`, accent: "var(--blue)" },
+        { title: "Total Paid", val: fmtShortINR(m.paidAmt), sub: `Rejected value: ${fmtShortINR(m.rejVal)}`, accent: "var(--paid)" },
+        { title: "Payout Ratio", val: fmtPct(m.payoutRatio, 2), sub: `Paid settlement: ${fmtPct(m.settlementRatio, 2)}`, accent: "var(--paid)" },
+        { title: "Rejection Rate", val: fmtPct(m.rejAll, 2), sub: `Resolved only: ${fmtPct(m.rejRes, 2)}`, accent: "var(--rejected)" },
+        { title: "Pending Claims", val: fmtNum(m.pen), sub: `Exposure: ${fmtShortINR(m.penExp)} (${fmtPct(m.penRate, 1)})`, accent: "var(--pending)" }
+      ];
+      document.getElementById("kpiGrid").innerHTML = cards.map(c => `
+        <div class="kpi-card" style="--accent:${c.accent}">
+          <div class="kpi-title">${c.title}</div>
+          <div class="kpi-value">${c.val}</div>
+          <div class="kpi-sub">${c.sub}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderInsights(rows, m) {
+      const el = document.getElementById("insightsBar");
+      if (!rows.length) {
+        el.innerHTML = `<span class="insight-tag">Insights</span> No claims match the current filter selection.`;
+        return;
+      }
+      const byPolicy = POLICIES.map((p, i) => ({ name: p, ...agg(rows.filter(r => r[4] === i)) })).filter(x => x.n > 0);
+      const topRejPol = [...byPolicy].sort((a, b) => b.rejAll - a.rejAll)[0];
+      const topValPol = [...byPolicy].sort((a, b) => b.claimed - a.claimed)[0];
+
+      const byState = STATES.map((s, i) => ({ name: s, ...agg(rows.filter(r => r[3] === i)) })).filter(x => x.n > 0);
+      const topRejState = [...byState].sort((a, b) => b.rejAll - a.rejAll)[0];
+
+      const novDecPen = rows.filter(r => r[5] === 2 && (r[2] === "2025-11" || r[2] === "2025-12")).length;
+      const novDecShare = m.pen ? (novDecPen / m.pen) * 100 : 0;
+
+      el.innerHTML = `
+        <span class="insight-tag">Key Insights</span>
+        <span>Highest rejection policy: <strong>${topRejPol.name} (${fmtPct(topRejPol.rejAll, 1)} all / ${fmtPct(topRejPol.rejRes, 1)} resolved)</strong></span>
+        <span>Top claim exposure: <strong>${topValPol.name} (${fmtShortINR(topValPol.claimed)}, ${fmtPct(m.claimed ? topValPol.claimed / m.claimed * 100 : 0, 1)} share)</strong></span>
+        <span>Highest rejection state: <strong>${topRejState.name} (${fmtPct(topRejState.rejAll, 1)})</strong></span>
+        ${m.pen > 0 ? `<span>Nov–Dec backlog: <strong>${novDecPen} of ${m.pen} pending (${fmtPct(novDecShare, 1)})</strong></span>` : ""}
+      `;
+    }
+
+    function renderMonthlyChart(rows) {
+      const container = document.getElementById("monthlyChart");
+      const activeMonths = MONTHS;
+      const data = activeMonths.map(ym => ({ ym, label: shortMonth(ym), ...agg(rows.filter(r => r[2] === ym)) }));
+      const maxCount = Math.max(10, ...data.map(d => d.n));
+      const mode = state.trendMode;
+      const lineVals = data.map(d => mode === "claimed" ? d.claimed : mode === "paid" ? d.paidAmt : d.rejRes);
+      const maxLine = Math.max(1, ...lineVals) * (mode === "rejRes" ? 1.2 : 1.15);
+
+      const W = 720, H = 265, padL = 42, padR = 54, padT = 18, padB = 34;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const step = plotW / data.length;
+      const barW = Math.min(34, step * 0.62);
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="265" aria-label="Monthly claim volume and trend chart">`;
+      // Grid lines
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (plotH * i) / 4;
+        const val = Math.round(maxCount * (1 - i / 4));
+        const rVal = maxLine * (1 - i / 4);
+        const rLabel = mode === "rejRes" ? rVal.toFixed(0) + "%" : (rVal / 1e5 >= 100 ? (rVal / 1e7).toFixed(1) + "Cr" : (rVal / 1e5).toFixed(0) + "L");
+        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="${i === 4 ? "" : "3,3"}" />`;
+        svg += `<text x="${padL - 7}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="var(--text-soft)">${val}</text>`;
+        svg += `<text x="${W - padR + 7}" y="${y + 4}" text-anchor="start" font-size="10.5" fill="var(--blue)">${rLabel}</text>`;
+      }
+
+      // Stacked Bars
+      const pts = [];
+      data.forEach((d, i) => {
+        const cx = padL + i * step + step / 2;
+        const x = cx - barW / 2;
+        const isDim = state.month !== "ALL" && state.month !== d.ym;
+        const opacity = isDim ? 0.28 : 1;
+
+        const hPaid = (d.paid / maxCount) * plotH;
+        const hRej = (d.rej / maxCount) * plotH;
+        const hPen = (d.pen / maxCount) * plotH;
+
+        const yPaid = padT + plotH - hPaid;
+        const yRej = yPaid - hRej;
+        const yPen = yRej - hPen;
+
+        svg += `<g class="clickable bar-hover" opacity="${opacity}" data-ym="${d.ym}">`;
+        if (hPaid > 0) svg += `<rect x="${x}" y="${yPaid}" width="${barW}" height="${hPaid}" fill="${COLORS.paid}" rx="2"/>`;
+        if (hRej > 0) svg += `<rect x="${x}" y="${yRej}" width="${barW}" height="${hRej}" fill="${COLORS.rejected}" rx="1"/>`;
+        if (hPen > 0) svg += `<rect x="${x}" y="${yPen}" width="${barW}" height="${hPen}" fill="${COLORS.pending}" rx="2"/>`;
+        // Invisible hit rect for easy hover/click
+        svg += `<rect x="${cx - step / 2}" y="${padT}" width="${step}" height="${plotH + padB}" fill="transparent"/>`;
+        svg += `</g>`;
+        svg += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="11" font-weight="${state.month === d.ym ? "700" : "500"}" fill="${state.month === d.ym ? "var(--blue)" : "var(--text-soft)"}">${d.label}</text>`;
+
+        const ly = padT + plotH - (lineVals[i] / maxLine) * plotH;
+        pts.push([cx, ly, d]);
+      });
+
+      // Trend line overlay
+      const pathD = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+      svg += `<path d="${pathD}" fill="none" stroke="var(--blue)" stroke-width="2.4" stroke-linejoin="round" pointer-events="none"/>`;
+      pts.forEach(([cx, ly, d]) => {
+        if (d.n > 0) {
+          svg += `<circle cx="${cx}" cy="${ly}" r="3.8" fill="var(--surface)" stroke="var(--blue)" stroke-width="2.2" pointer-events="none"/>`;
+        }
+      });
+      svg += `</svg>`;
+      container.innerHTML = svg;
+
+      container.querySelectorAll("g[data-ym]").forEach(g => {
+        const ym = g.dataset.ym;
+        const d = data.find(x => x.ym === ym);
+        g.addEventListener("mouseenter", e => showTip(e, `${d.label} 2025 (${ym})`, [
+          ["Total Claims", fmtNum(d.n)],
+          ["Paid / Rej / Pen", `${d.paid} / ${d.rej} / ${d.pen}`],
+          ["Claimed INR", fmtShortINR(d.claimed)],
+          ["Paid INR", fmtShortINR(d.paidAmt)],
+          ["Rejection (All)", fmtPct(d.rejAll, 1)],
+          ["Rejection (Resolved)", fmtPct(d.rejRes, 1)]
+        ]));
+        g.addEventListener("mousemove", moveTip);
+        g.addEventListener("mouseleave", hideTip);
+        g.addEventListener("click", () => {
+          state.month = state.month === ym ? "ALL" : ym;
+          state.page = 1;
+          syncControls();
+          render();
+        });
+      });
+
+      const lineLabel = mode === "claimed" ? "Claimed ₹" : mode === "paid" ? "Paid ₹" : "Resolved Rejection %";
+      document.getElementById("monthlyLegend").innerHTML = `
+        <span class="legend-item"><span class="swatch" style="background:${COLORS.paid}"></span> Paid</span>
+        <span class="legend-item"><span class="swatch" style="background:${COLORS.rejected}"></span> Rejected</span>
+        <span class="legend-item"><span class="swatch" style="background:${COLORS.pending}"></span> Pending</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--blue);height:3px;width:14px;border-radius:2px;"></span> ${lineLabel}</span>
+      `;
+    }
+
+    function renderPolicyChart(rows) {
+      const container = document.getElementById("policyChart");
+      const mode = state.policyRateMode;
+      const items = POLICIES.map((p, i) => ({ name: p, idx: i, ...agg(rows.filter(r => r[4] === i)) }))
+        .sort((a, b) => (mode === "all" ? b.rejAll - a.rejAll : b.rejRes - a.rejRes));
+      const maxVal = Math.max(10, ...items.map(d => mode === "all" ? d.rejAll : d.rejRes));
+
+      container.innerHTML = items.map(d => {
+        const rate = mode === "all" ? d.rejAll : d.rejRes;
+        const barColor = rate >= 25 ? COLORS.rejected : rate >= 18 ? COLORS.pending : COLORS.paid;
+        const selected = String(state.policy) === String(d.idx) ? "selected" : "";
+        return `
+          <div class="metric-row ${selected}" data-pi="${d.idx}">
+            <div class="metric-row-top">
+              <span class="metric-name">${d.name}</span>
+              <span class="metric-stats"><strong>${fmtPct(rate, 2)}</strong> (${d.rej} rej / ${d.n} claims)</span>
+            </div>
+            <div class="dual-bar-track">
+              <div class="bar-fill" style="width:${(rate / maxVal) * 100}%;background:${barColor}"></div>
+            </div>
+            <div class="mini-meta">
+              <span>Claimed: ${fmtShortINR(d.claimed)} &middot; Avg: ${fmtShortINR(d.avgClaim)}</span>
+              <span>Payout: ${fmtPct(d.payoutRatio, 1)} &middot; Pending: ${d.pen}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll(".metric-row").forEach(el => {
+        const idx = el.dataset.pi;
+        const d = items.find(x => String(x.idx) === idx);
+        el.addEventListener("mouseenter", e => showTip(e, `${d.name} Insurance`, [
+          ["Claims", `${d.n} (${d.paid} paid, ${d.rej} rej, ${d.pen} pen)`],
+          ["Rej % (All / Resolved)", `${fmtPct(d.rejAll, 2)} / ${fmtPct(d.rejRes, 2)}`],
+          ["Total Claimed", fmtINR(d.claimed)],
+          ["Total Paid", fmtINR(d.paidAmt)],
+          ["Avg Claim", fmtINR(d.avgClaim)]
+        ]));
+        el.addEventListener("mousemove", moveTip);
+        el.addEventListener("mouseleave", hideTip);
+        el.addEventListener("click", () => {
+          state.policy = String(state.policy) === idx ? "ALL" : idx;
+          state.page = 1;
+          syncControls();
+          render();
+        });
+      });
+    }
+
+    function renderStateChart(rows) {
+      const container = document.getElementById("stateChart");
+      const metric = state.stateMetric;
+      const items = STATES.map((s, i) => ({ name: s, idx: i, ...agg(rows.filter(r => r[3] === i)) }));
+      const valOf = d => ({
+        rejAll: d.rejAll, rejRes: d.rejRes, claimed: d.claimed, paid: d.paidAmt, payout: d.payoutRatio, count: d.n
+      })[metric];
+      const fmtOf = v => {
+        if (metric === "rejAll" || metric === "rejRes" || metric === "payout") return fmtPct(v, 2);
+        if (metric === "claimed" || metric === "paid") return fmtShortINR(v);
+        return fmtNum(v);
+      };
+      items.sort((a, b) => valOf(b) - valOf(a));
+      const maxVal = Math.max(1, ...items.map(valOf));
+
+      container.innerHTML = items.map(d => {
+        const v = valOf(d);
+        const color = (metric === "rejAll" || metric === "rejRes")
+          ? (v >= 20 ? COLORS.rejected : v >= 17 ? COLORS.pending : COLORS.paid)
+          : (metric === "payout" || metric === "paid") ? COLORS.paid : COLORS.blue;
+        const selected = String(state.region) === String(d.idx) ? "selected" : "";
+        return `
+          <div class="metric-row ${selected}" data-si="${d.idx}">
+            <div class="metric-row-top">
+              <span class="metric-name">${d.name}</span>
+              <span class="metric-stats"><strong>${fmtOf(v)}</strong></span>
+            </div>
+            <div class="dual-bar-track">
+              <div class="bar-fill" style="width:${(v / maxVal) * 100}%;background:${color}"></div>
+            </div>
+            <div class="mini-meta">
+              <span>${d.n} claims (${d.rej} rej &middot; ${d.pen} pen)</span>
+              <span>Paid: ${fmtShortINR(d.paidAmt)} (${fmtPct(d.payoutRatio, 1)})</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll(".metric-row").forEach(el => {
+        const idx = el.dataset.si;
+        const d = items.find(x => String(x.idx) === idx);
+        el.addEventListener("mouseenter", e => showTip(e, d.name, [
+          ["Claims", `${d.n} (${d.paid} paid, ${d.rej} rej, ${d.pen} pen)`],
+          ["Rej % (All / Resolved)", `${fmtPct(d.rejAll, 2)} / ${fmtPct(d.rejRes, 2)}`],
+          ["Claimed / Paid", `${fmtShortINR(d.claimed)} / ${fmtShortINR(d.paidAmt)}`],
+          ["Payout Ratio", fmtPct(d.payoutRatio, 2)]
+        ]));
+        el.addEventListener("mousemove", moveTip);
+        el.addEventListener("mouseleave", hideTip);
+        el.addEventListener("click", () => {
+          state.region = String(state.region) === idx ? "ALL" : idx;
+          state.page = 1;
+          syncControls();
+          render();
+        });
+      });
+    }
+
+    function renderHeatmap() {
+      // Heatmap uses Quarter/Month/Status filters but keeps all Policy×State cells visible for easy click switching
+      const baseRows = ALL_ROWS.filter(r => {
+        if (state.quarter !== "ALL" && getQuarter(r[2]) !== state.quarter) return false;
+        if (state.month !== "ALL" && r[2] !== state.month) return false;
+        if (state.status !== "ALL" && STATUSES[r[5]] !== state.status) return false;
+        return true;
+      });
+      const mode = state.heatmapMode;
+      const cellData = [];
+
+      let html = `<table class="heatmap-table"><thead><tr><th class="row-head">Policy</th>`;
+      STATES.forEach(s => { html += `<th>${s === "Tamil Nadu" ? "T. Nadu" : s === "Maharashtra" ? "Mahar." : s}</th>`; });
+      html += `</tr></thead><tbody>`;
+
+      POLICIES.forEach((p, pi) => {
+        html += `<tr><th class="row-head">${p}</th>`;
+        STATES.forEach((s, si) => {
+          const d = agg(baseRows.filter(r => r[4] === pi && r[3] === si));
+          const val = mode === "all" ? d.rejAll : d.rejRes;
+          const bg = d.n === 0 ? "var(--surface-2)"
+            : val >= 30 ? "var(--heat-severe)"
+            : val >= 22 ? "var(--heat-high)"
+            : val >= 15 ? "var(--heat-mid)"
+            : "var(--heat-low)";
+          const selected = String(state.policy) === String(pi) && String(state.region) === String(si) ? "selected" : "";
+          cellData.push({ pi, si, p, s, d });
+          html += `<td><div class="heat-cell ${selected}" data-pi="${pi}" data-si="${si}" style="background:${bg}">${d.n ? fmtPct(val, 0) : "–"}<small>${d.rej}/${d.n}</small></div></td>`;
+        });
+        html += `</tr>`;
+      });
+      html += `</tbody></table>`;
+      const container = document.getElementById("heatmapChart");
+      container.innerHTML = html;
+
+      container.querySelectorAll(".heat-cell").forEach(cell => {
+        const pi = +cell.dataset.pi, si = +cell.dataset.si;
+        const item = cellData.find(x => x.pi === pi && x.si === si);
+        cell.addEventListener("mouseenter", e => showTip(e, `${item.p} &times; ${item.s}`, [
+          ["Claims", `${item.d.n}`],
+          ["Rejected", `${item.d.rej}`],
+          ["Rej % (All)", fmtPct(item.d.rejAll, 2)],
+          ["Rej % (Resolved)", fmtPct(item.d.rejRes, 2)],
+          ["Claimed INR", fmtShortINR(item.d.claimed)]
+        ]));
+        cell.addEventListener("mousemove", moveTip);
+        cell.addEventListener("mouseleave", hideTip);
+        cell.addEventListener("click", () => {
+          const same = String(state.policy) === String(pi) && String(state.region) === String(si);
+          state.policy = same ? "ALL" : String(pi);
+          state.region = same ? "ALL" : String(si);
+          state.page = 1;
+          syncControls();
+          render();
+        });
+      });
+    }
+
+    function renderStatusDonut(m) {
+      const container = document.getElementById("statusDonut");
+      const segs = [
+        { name: "Paid", count: m.paid, amt: m.paidAmt, color: COLORS.paid },
+        { name: "Rejected", count: m.rej, amt: m.rejVal, color: COLORS.rejected },
+        { name: "Pending", count: m.pen, amt: m.penExp, color: COLORS.pending }
+      ];
+      const total = Math.max(1, m.n);
+      const R = 66, stroke = 24, C = 2 * Math.PI * R;
+      let offset = 0;
+
+      let svg = `<div style="display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap;padding:6px 0;">
+        <svg viewBox="0 0 180 180" width="176" height="176" aria-label="Status breakdown donut">
+          <circle cx="90" cy="90" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="${stroke}"/>`;
+
+      segs.forEach(s => {
+        if (s.count <= 0) return;
+        const len = (s.count / total) * C;
+        const dim = state.status !== "ALL" && state.status !== s.name ? 0.25 : 1;
+        svg += `<circle class="clickable" data-st="${s.name}" cx="90" cy="90" r="${R}" fill="none"
+          stroke="${s.color}" stroke-width="${stroke}" opacity="${dim}"
+          stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}"
+          stroke-dashoffset="${(-offset).toFixed(2)}"
+          transform="rotate(-90 90 90)"/>`;
+        offset += len;
+      });
+      svg += `<text x="90" y="86" text-anchor="middle" font-size="22" font-weight="800" fill="var(--text)">${fmtNum(m.n)}</text>
+              <text x="90" y="104" text-anchor="middle" font-size="11" fill="var(--text-soft)">Claims</text></svg>
+        <div style="display:flex;flex-direction:column;gap:10px;min-width:150px;">`;
+
+      segs.forEach(s => {
+        const pct = m.n ? (s.count / m.n) * 100 : 0;
+        svg += `<div class="clickable" data-st="${s.name}" style="display:flex;align-items:center;gap:8px;font-size:12.5px;">
+          <span class="swatch" style="background:${s.color};width:11px;height:11px;"></span>
+          <div>
+            <div><strong>${s.name}</strong> &middot; ${fmtNum(s.count)} (${fmtPct(pct, 1)})</div>
+            <div style="font-size:11px;color:var(--text-soft);">${s.name === "Paid" ? "Paid: " : "Value: "}${fmtShortINR(s.amt)}</div>
+          </div>
+        </div>`;
+      });
+      svg += `</div></div>`;
+      container.innerHTML = svg;
+
+      container.querySelectorAll("[data-st]").forEach(el => {
+        el.addEventListener("click", () => {
+          const st = el.dataset.st;
+          state.status = state.status === st ? "ALL" : st;
+          state.page = 1;
+          syncControls();
+          render();
+        });
+      });
+    }
+
+    function renderBandChart(rows) {
+      const container = document.getElementById("bandChart");
+      const bands = [
+        { label: "< ₹25K", test: v => v < 25000 },
+        { label: "₹25K–75K", test: v => v >= 25000 && v < 75000 },
+        { label: "₹75K–1.5L", test: v => v >= 75000 && v < 150000 },
+        { label: "₹1.5L+", test: v => v >= 150000 }
+      ].map(b => ({ label: b.label, ...agg(rows.filter(r => b.test(r[6]))) }));
+
+      const maxN = Math.max(10, ...bands.map(b => b.n));
+      const W = 520, H = 195, padL = 40, padR = 16, padT = 22, padB = 34;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const step = plotW / bands.length;
+      const barW = Math.min(64, step * 0.56);
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="195" aria-label="Claim size distribution">`;
+      for (let i = 0; i <= 3; i++) {
+        const y = padT + (plotH * i) / 3;
+        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="${i === 3 ? "" : "3,3"}"/>`;
+        svg += `<text x="${padL - 7}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="var(--text-soft)">${Math.round(maxN * (1 - i / 3))}</text>`;
+      }
+      bands.forEach((b, i) => {
+        const cx = padL + i * step + step / 2;
+        const x = cx - barW / 2;
+        const hPaid = (b.paid / maxN) * plotH;
+        const hRej = (b.rej / maxN) * plotH;
+        const hPen = (b.pen / maxN) * plotH;
+        const yPaid = padT + plotH - hPaid;
+        const yRej = yPaid - hRej;
+        const yPen = yRej - hPen;
+
+        svg += `<g class="bar-hover" data-bi="${i}">`;
+        if (hPaid > 0) svg += `<rect x="${x}" y="${yPaid}" width="${barW}" height="${hPaid}" fill="${COLORS.paid}" rx="2"/>`;
+        if (hRej > 0) svg += `<rect x="${x}" y="${yRej}" width="${barW}" height="${hRej}" fill="${COLORS.rejected}" rx="1"/>`;
+        if (hPen > 0) svg += `<rect x="${x}" y="${yPen}" width="${barW}" height="${hPen}" fill="${COLORS.pending}" rx="2"/>`;
+        svg += `<text x="${cx}" y="${Math.max(12, yPen - 6)}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">${b.n}</text>`;
+        svg += `</g>`;
+        svg += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="11.5" fill="var(--text-muted)">${b.label}</text>`;
+      });
+      svg += `</svg>`;
+      container.innerHTML = svg;
+
+      container.querySelectorAll("g[data-bi]").forEach(g => {
+        const b = bands[+g.dataset.bi];
+        g.addEventListener("mouseenter", e => showTip(e, `Band: ${b.label}`, [
+          ["Total Claims", fmtNum(b.n)],
+          ["Paid / Rej / Pen", `${b.paid} / ${b.rej} / ${b.pen}`],
+          ["Rejection Rate", fmtPct(b.rejAll, 1)],
+          ["Claimed INR", fmtShortINR(b.claimed)],
+          ["Payout Ratio", fmtPct(b.payoutRatio, 1)]
+        ]));
+        g.addEventListener("mousemove", moveTip);
+        g.addEventListener("mouseleave", hideTip);
+      });
+    }
+
+    function renderTable(rows) {
+      const col = state.sortCol;
+      const dir = state.sortDir === "asc" ? 1 : -1;
+      const sorted = [...rows].sort((a, b) => {
+        let va, vb;
+        if (col === 8) {
+          va = a[6] ? a[7] / a[6] : 0;
+          vb = b[6] ? b[7] / b[6] : 0;
+        } else if (col === 3) { va = STATES[a[3]]; vb = STATES[b[3]]; }
+        else if (col === 4) { va = POLICIES[a[4]]; vb = POLICIES[b[4]]; }
+        else if (col === 5) { va = STATUSES[a[5]]; vb = STATUSES[b[5]]; }
+        else { va = a[col]; vb = b[col]; }
+        if (typeof va === "string") return va.localeCompare(vb) * dir;
+        return (va - vb) * dir;
+      });
+
+      const totalPages = Math.max(1, Math.ceil(sorted.length / state.pageSize));
+      if (state.page > totalPages) state.page = totalPages;
+      const start = (state.page - 1) * state.pageSize;
+      const pageRows = sorted.slice(start, start + state.pageSize);
+
+      const tbody = document.getElementById("tableBody");
+      if (!pageRows.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No claims match your current filters or search query.</td></tr>`;
+      } else {
+        tbody.innerHTML = pageRows.map(r => {
+          const st = STATUSES[r[5]];
+          const ratio = r[6] ? (r[7] / r[6]) * 100 : 0;
+          return `<tr>
+            <td><strong>${r[0]}</strong></td>
+            <td>${r[1]}</td>
+            <td>${STATES[r[3]]}</td>
+            <td>${POLICIES[r[4]]}</td>
+            <td><span class="status-pill status-${st}">${st}</span></td>
+            <td class="num">${fmtNum(r[6])}</td>
+            <td class="num">${fmtNum(r[7])}</td>
+            <td class="num">${st === "Paid" ? fmtPct(ratio, 1) : "—"}</td>
+          </tr>`;
+        }).join("");
+      }
+
+      document.getElementById("pageInfo").textContent = sorted.length
+        ? `Showing ${start + 1}–${Math.min(start + state.pageSize, sorted.length)} of ${fmtNum(sorted.length)} matching claims (Page ${state.page} of ${totalPages})`
+        : "0 matching claims";
+      document.getElementById("prevPage").disabled = state.page <= 1;
+      document.getElementById("nextPage").disabled = state.page >= totalPages;
+
+      document.querySelectorAll("#tableHead th").forEach(th => {
+        const c = +th.dataset.col;
+        const base = th.textContent.replace(/ [▲▼]$/, "");
+        th.textContent = c === state.sortCol ? `${base} ${state.sortDir === "asc" ? "▲" : "▼"}` : base;
+      });
+    }
+
+    function syncControls() {
+      policySelect.value = state.policy;
+      stateSelect.value = state.region;
+      monthSelect.value = state.month;
+      document.querySelectorAll("#quarterPills .pill").forEach(b => b.classList.toggle("active", b.dataset.q === state.quarter));
+      document.querySelectorAll("#statusPills .pill").forEach(b => b.classList.toggle("active", b.dataset.s === state.status));
+    }
+
+    function render() {
+      const chartRows = getFilteredRows(true);
+      const tableRows = getFilteredRows(false);
+      const metrics = agg(chartRows);
+
+      document.getElementById("filterCount").textContent =
+        `Showing ${fmtNum(chartRows.length)} of ${fmtNum(ALL_ROWS.length)} claims`;
+      renderChips();
+      renderKPIs(metrics);
+      renderInsights(chartRows, metrics);
+      renderMonthlyChart(chartRows);
+      renderPolicyChart(chartRows);
+      renderStateChart(chartRows);
+      renderHeatmap();
+      renderStatusDonut(metrics);
+      renderBandChart(chartRows);
+      renderTable(tableRows);
+    }
+
+    // Event bindings
+    document.querySelectorAll("#quarterPills .pill").forEach(b => {
+      b.onclick = () => { state.quarter = b.dataset.q; state.month = "ALL"; state.page = 1; syncControls(); render(); };
+    });
+    document.querySelectorAll("#statusPills .pill").forEach(b => {
+      b.onclick = () => { state.status = b.dataset.s; state.page = 1; syncControls(); render(); };
+    });
+    policySelect.onchange = e => { state.policy = e.target.value; state.page = 1; render(); };
+    stateSelect.onchange = e => { state.region = e.target.value; state.page = 1; render(); };
+    monthSelect.onchange = e => { state.month = e.target.value; state.quarter = "ALL"; state.page = 1; syncControls(); render(); };
+    document.getElementById("stateMetricSelect").onchange = e => { state.stateMetric = e.target.value; renderStateChart(getFilteredRows(true)); };
+    document.getElementById("searchInput").oninput = e => { state.search = e.target.value; state.page = 1; renderTable(getFilteredRows(false)); };
+
+    document.querySelectorAll("#trendLineToggle .pill").forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll("#trendLineToggle .pill").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        state.trendMode = b.dataset.mode;
+        renderMonthlyChart(getFilteredRows(true));
+      };
+    });
+    document.querySelectorAll("#policyRateMode .pill").forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll("#policyRateMode .pill").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        state.policyRateMode = b.dataset.pm;
+        renderPolicyChart(getFilteredRows(true));
+      };
+    });
+    document.querySelectorAll("#heatmapMode .pill").forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll("#heatmapMode .pill").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        state.heatmapMode = b.dataset.hm;
+        renderHeatmap();
+      };
+    });
+
+    document.querySelectorAll("#tableHead th").forEach(th => {
+      th.onclick = () => {
+        const c = +th.dataset.col;
+        if (state.sortCol === c) state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+        else { state.sortCol = c; state.sortDir = c >= 6 ? "desc" : "asc"; }
+        renderTable(getFilteredRows(false));
+      };
+    });
+    document.getElementById("prevPage").onclick = () => { if (state.page > 1) { state.page--; renderTable(getFilteredRows(false)); } };
+    document.getElementById("nextPage").onclick = () => { state.page++; renderTable(getFilteredRows(false)); };
+
+    document.getElementById("resetBtn").onclick = () => {
+      state.quarter = "ALL"; state.policy = "ALL"; state.region = "ALL"; state.month = "ALL";
+      state.status = "ALL"; state.search = ""; state.page = 1;
+      document.getElementById("searchInput").value = "";
+      syncControls();
+      render();
+    };
+
+    document.getElementById("exportCsvBtn").onclick = () => {
+      const rows = getFilteredRows(false);
+      const header = "ClaimID,ClaimDate,YearMonth,State,PolicyType,Status,ClaimedINR,PaidINR";
+      const body = rows.map(r => [r[0], r[1], r[2], STATES[r[3]], POLICIES[r[4]], STATUSES[r[5]], r[6], r[7]].join(","));
+      const blob = new Blob([[header, ...body].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "filtered_claims.csv";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+
+    // Theme toggle
+    const themeBtn = document.getElementById("themeBtn");
+    themeBtn.onclick = () => {
+      const cur = document.documentElement.getAttribute("data-theme");
+      const next = cur === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      themeBtn.textContent = next === "dark" ? "Light Mode" : "Dark Mode";
+      render();
+    };
+
+    // Modal
+    const modal = document.getElementById("auditModal");
+    document.getElementById("openAuditBtn").onclick = () => modal.classList.add("open");
+    document.getElementById("closeAuditBtn").onclick = () => modal.classList.remove("open");
+    modal.addEventListener("click", e => { if (e.target === modal) modal.classList.remove("open"); });
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>

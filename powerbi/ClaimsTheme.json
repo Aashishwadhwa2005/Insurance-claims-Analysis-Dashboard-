@@ -1,0 +1,83 @@
+{
+  "name": "Insurance Claims Executive Theme",
+  "dataColors": [
+    "#0F766E",
+    "#DC2626",
+    "#D97706",
+    "#1E3A5F",
+    "#2563EB",
+    "#64748B",
+    "#0D9488",
+    "#F97316"
+  ],
+  "background": "#F3F5F9",
+  "foreground": "#0F172A",
+  "tableAccent": "#1E3A5F",
+  "good": "#0F766E",
+  "neutral": "#D97706",
+  "bad": "#DC2626",
+  "maximum": "#DC2626",
+  "center": "#FEF3C7",
+  "minimum": "#DCFCE7",
+  "textClasses": {
+    "callout": {
+      "fontFace": "Segoe UI Bold",
+      "fontSize": 22,
+      "color": "#0F172A"
+    },
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 11,
+      "color": "#0F172A"
+    },
+    "header": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 10,
+      "color": "#475569"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 9,
+      "color": "#334155"
+    }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#E2E8F0"
+              }
+            },
+            "radius": 8
+          }
+        ],
+        "dropShadow": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#0F172A"
+              }
+            },
+            "transparency": 92
+          }
+        ]
+      }
+    }
+  }
+}

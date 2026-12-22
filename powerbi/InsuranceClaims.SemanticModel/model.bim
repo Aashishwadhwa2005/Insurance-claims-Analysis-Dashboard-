@@ -1,0 +1,422 @@
+{
+  "compatibilityLevel": 1567,
+  "model": {
+    "culture": "en-IN",
+    "dataAccessOptions": {
+      "legacyRedirects": true,
+      "returnErrorValuesAsNull": true
+    },
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "sourceQueryCulture": "en-IN",
+    "tables": [
+      {
+        "name": "Claims",
+        "lineageTag": "a4619958-fc3c-5dd4-b9a0-306afa3b0cba",
+        "columns": [
+          {
+            "name": "ClaimID",
+            "dataType": "string",
+            "sourceColumn": "ClaimID",
+            "lineageTag": "a5ce3897-0426-5776-8ce3-844849136a66",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ClaimDate",
+            "dataType": "dateTime",
+            "sourceColumn": "ClaimDate",
+            "formatString": "yyyy-mm-dd",
+            "lineageTag": "8f652415-35af-5469-8c45-9f9539601fe8",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "YearMonth",
+            "dataType": "string",
+            "sourceColumn": "YearMonth",
+            "lineageTag": "52b0accb-e045-5e3b-890c-fcb7c4cb43af",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "State",
+            "dataType": "string",
+            "sourceColumn": "State",
+            "lineageTag": "ec4c7392-d7ad-579e-91f3-245eec1f0c60",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "PolicyType",
+            "dataType": "string",
+            "sourceColumn": "PolicyType",
+            "lineageTag": "336097a4-78fb-53f9-b3e7-fc39747c7cd6",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Status",
+            "dataType": "string",
+            "sourceColumn": "Status",
+            "lineageTag": "176367e3-8176-500f-a0a2-5596f6ef1f3c",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ClaimedINR",
+            "dataType": "int64",
+            "sourceColumn": "ClaimedINR",
+            "formatString": "₹#,##0",
+            "lineageTag": "0ddf1c28-e5f4-51df-9bd7-73a083ad442f",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "PaidINR",
+            "dataType": "int64",
+            "sourceColumn": "PaidINR",
+            "formatString": "₹#,##0",
+            "lineageTag": "06d1afa4-073a-5fe0-a6d1-2a1cfa9b7bdc",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "Quarter",
+            "type": "calculated",
+            "dataType": "string",
+            "expression": "\"Q\" & QUARTER('Claims'[ClaimDate])",
+            "lineageTag": "d7ee9c2f-58bd-548f-b1de-bf9f3724aa28",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "IsResolved",
+            "type": "calculated",
+            "dataType": "int64",
+            "expression": "IF('Claims'[Status] IN {\"Paid\", \"Rejected\"}, 1, 0)",
+            "lineageTag": "c5cc8866-1426-5a51-bf4b-e3e1e5919670",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "SettlementRatio",
+            "type": "calculated",
+            "dataType": "double",
+            "formatString": "0.0%",
+            "expression": "IF('Claims'[Status] = \"Paid\", DIVIDE('Claims'[PaidINR], 'Claims'[ClaimedINR], 0), BLANK())",
+            "lineageTag": "831f927c-f07e-58fc-b4fd-a45263518a37",
+            "summarizeBy": "average"
+          },
+          {
+            "name": "ClaimSizeBand",
+            "type": "calculated",
+            "dataType": "string",
+            "expression": "SWITCH(TRUE(), 'Claims'[ClaimedINR] < 25000, \"1. Under 25K\", 'Claims'[ClaimedINR] < 75000, \"2. 25K - 75K\", 'Claims'[ClaimedINR] < 150000, \"3. 75K - 1.5L\", \"4. 1.5L+\")",
+            "lineageTag": "b535e3df-0999-53fb-8b5c-f94183764493",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Claims-Partition",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(\"C:\\Users\\ashis\\OneDrive\\Desktop\\Projects\\Insurance Claims Analysis Dashboard\\Claims.csv\"), [Delimiter=\",\", Columns=8, Encoding=65001, QuoteStyle=QuoteStyle.None]),",
+                "    #\"Promoted Headers\" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    #\"Changed Type\" = Table.TransformColumnTypes(#\"Promoted Headers\",{{\"ClaimID\", type text}, {\"ClaimDate\", type date}, {\"YearMonth\", type text}, {\"State\", type text}, {\"PolicyType\", type text}, {\"Status\", type text}, {\"ClaimedINR\", Int64.Type}, {\"PaidINR\", Int64.Type}}),",
+                "    #\"Trimmed Text\" = Table.TransformColumns(#\"Changed Type\",{{\"ClaimID\", Text.Trim, type text}, {\"State\", Text.Trim, type text}, {\"PolicyType\", Text.Trim, type text}, {\"Status\", Text.Trim, type text}})",
+                "in",
+                "    #\"Trimmed Text\""
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "DimDate",
+        "dataCategory": "Time",
+        "lineageTag": "b7c86235-075a-5d9f-9673-6fb4e324a478",
+        "columns": [
+          {
+            "name": "Date",
+            "type": "calculatedTableColumn",
+            "dataType": "dateTime",
+            "isNameInferred": true,
+            "isKey": true,
+            "sourceColumn": "[Date]",
+            "formatString": "yyyy-mm-dd",
+            "lineageTag": "7dd7d1ec-e44c-5fea-9ab9-ad9c202b68bf",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Year",
+            "type": "calculatedTableColumn",
+            "dataType": "int64",
+            "isNameInferred": true,
+            "sourceColumn": "[Year]",
+            "lineageTag": "50535cfc-2e71-5170-b899-0e51e252001e",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "MonthNum",
+            "type": "calculatedTableColumn",
+            "dataType": "int64",
+            "isNameInferred": true,
+            "sourceColumn": "[MonthNum]",
+            "lineageTag": "83f9317c-7b78-5528-a0fd-ca1ec26fdf73",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "MonthName",
+            "type": "calculatedTableColumn",
+            "dataType": "string",
+            "isNameInferred": true,
+            "sourceColumn": "[MonthName]",
+            "sortByColumn": "MonthNum",
+            "lineageTag": "6abe5092-3a5c-5f58-8965-cd4fab80c2b7",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "YearMonth",
+            "type": "calculatedTableColumn",
+            "dataType": "string",
+            "isNameInferred": true,
+            "sourceColumn": "[YearMonth]",
+            "sortByColumn": "YearMonthSort",
+            "lineageTag": "c1b9f74b-3935-5761-92da-5b86a44c3b1b",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "YearMonthSort",
+            "type": "calculatedTableColumn",
+            "dataType": "int64",
+            "isNameInferred": true,
+            "sourceColumn": "[YearMonthSort]",
+            "isHidden": true,
+            "lineageTag": "01654583-55bd-5976-9ded-310a7f2437f3",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Quarter",
+            "type": "calculatedTableColumn",
+            "dataType": "string",
+            "isNameInferred": true,
+            "sourceColumn": "[Quarter]",
+            "lineageTag": "afeece13-4272-5304-a301-0507cb2dab6c",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "YearQuarter",
+            "type": "calculatedTableColumn",
+            "dataType": "string",
+            "isNameInferred": true,
+            "sourceColumn": "[YearQuarter]",
+            "lineageTag": "72c1d065-ae88-58b3-a0de-aa4026bc14ab",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "DimDate-Partition",
+            "mode": "import",
+            "source": {
+              "type": "calculated",
+              "expression": [
+                "ADDCOLUMNS(",
+                "    CALENDAR(DATE(2025, 1, 1), DATE(2025, 12, 31)),",
+                "    \"Year\", YEAR([Date]),",
+                "    \"MonthNum\", MONTH([Date]),",
+                "    \"MonthName\", FORMAT([Date], \"MMM\"),",
+                "    \"YearMonth\", FORMAT([Date], \"YYYY-MM\"),",
+                "    \"YearMonthSort\", YEAR([Date]) * 100 + MONTH([Date]),",
+                "    \"Quarter\", \"Q\" & QUARTER([Date]),",
+                "    \"YearQuarter\", YEAR([Date]) & \" Q\" & QUARTER([Date])",
+                ")"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "_Measures",
+        "lineageTag": "5e601910-21ee-563d-983c-0bd5f015dd29",
+        "columns": [
+          {
+            "name": "Placeholder",
+            "type": "calculatedTableColumn",
+            "dataType": "int64",
+            "isNameInferred": true,
+            "isHidden": true,
+            "sourceColumn": "[Value]",
+            "lineageTag": "0bb8744c-11f6-5842-83e4-5a41b6b75ddf",
+            "summarizeBy": "none"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Total Claims",
+            "expression": "COUNTROWS('Claims')",
+            "formatString": "#,##0",
+            "displayFolder": "01 Volume",
+            "lineageTag": "1478db05-ef84-5406-82c3-8d3a6b3327ef"
+          },
+          {
+            "name": "Paid Claims",
+            "expression": "CALCULATE([Total Claims], 'Claims'[Status] = \"Paid\")",
+            "formatString": "#,##0",
+            "displayFolder": "01 Volume",
+            "lineageTag": "52dcaaff-d5a8-5aca-9e7a-5086e45b75cb"
+          },
+          {
+            "name": "Rejected Claims",
+            "expression": "CALCULATE([Total Claims], 'Claims'[Status] = \"Rejected\")",
+            "formatString": "#,##0",
+            "displayFolder": "01 Volume",
+            "lineageTag": "78a5c4bf-bab6-5ca9-864d-c4a39dd28330"
+          },
+          {
+            "name": "Pending Claims",
+            "expression": "CALCULATE([Total Claims], 'Claims'[Status] = \"Pending\")",
+            "formatString": "#,##0",
+            "displayFolder": "01 Volume",
+            "lineageTag": "085e3b27-8132-5b26-a878-9055d7d641f8"
+          },
+          {
+            "name": "Resolved Claims",
+            "expression": "[Paid Claims] + [Rejected Claims]",
+            "formatString": "#,##0",
+            "displayFolder": "01 Volume",
+            "lineageTag": "c6d03e2a-d7b5-528e-8b43-929692276c57"
+          },
+          {
+            "name": "Rejection Rate %",
+            "expression": "DIVIDE([Rejected Claims], [Total Claims], 0)",
+            "formatString": "0.00%",
+            "displayFolder": "02 Rates",
+            "lineageTag": "b9a3070c-af54-5c6d-8ba3-dceec053ebaa"
+          },
+          {
+            "name": "Rejection Rate (Resolved) %",
+            "expression": "DIVIDE([Rejected Claims], [Resolved Claims], 0)",
+            "formatString": "0.00%",
+            "displayFolder": "02 Rates",
+            "lineageTag": "9c7da629-03d6-5c3e-9085-f82ef0ca5fc3"
+          },
+          {
+            "name": "Approval Rate (Resolved) %",
+            "expression": "DIVIDE([Paid Claims], [Resolved Claims], 0)",
+            "formatString": "0.00%",
+            "displayFolder": "02 Rates",
+            "lineageTag": "d8f2cf70-6155-5da1-9db1-89321622960f"
+          },
+          {
+            "name": "Pending Rate %",
+            "expression": "DIVIDE([Pending Claims], [Total Claims], 0)",
+            "formatString": "0.00%",
+            "displayFolder": "02 Rates",
+            "lineageTag": "a0dc52cc-669c-5605-a633-28b2b53752fb"
+          },
+          {
+            "name": "Total Claimed INR",
+            "expression": "SUM('Claims'[ClaimedINR])",
+            "formatString": "₹#,##0",
+            "displayFolder": "03 Financial",
+            "lineageTag": "71f3b3db-8921-558c-a175-d5a819700f6b"
+          },
+          {
+            "name": "Total Paid INR",
+            "expression": "SUM('Claims'[PaidINR])",
+            "formatString": "₹#,##0",
+            "displayFolder": "03 Financial",
+            "lineageTag": "5d9fa237-f252-5256-91b1-4b0f4830b748"
+          },
+          {
+            "name": "Pending Exposure INR",
+            "expression": "CALCULATE([Total Claimed INR], 'Claims'[Status] = \"Pending\")",
+            "formatString": "₹#,##0",
+            "displayFolder": "03 Financial",
+            "lineageTag": "d7a07599-20c5-5bbd-876a-7fec3eaeb695"
+          },
+          {
+            "name": "Rejected Value INR",
+            "expression": "CALCULATE([Total Claimed INR], 'Claims'[Status] = \"Rejected\")",
+            "formatString": "₹#,##0",
+            "displayFolder": "03 Financial",
+            "lineageTag": "e240ce38-8848-5362-8b6a-daecae7f8c11"
+          },
+          {
+            "name": "Payout Ratio %",
+            "expression": "DIVIDE([Total Paid INR], [Total Claimed INR], 0)",
+            "formatString": "0.00%",
+            "displayFolder": "03 Financial",
+            "lineageTag": "40e60142-03f0-5cfb-b742-3c346bbd616c"
+          },
+          {
+            "name": "Paid Settlement Ratio %",
+            "expression": "VAR PaidClaimed = CALCULATE([Total Claimed INR], 'Claims'[Status] = \"Paid\") RETURN DIVIDE([Total Paid INR], PaidClaimed, 0)",
+            "formatString": "0.00%",
+            "displayFolder": "03 Financial",
+            "lineageTag": "616b6cff-a6c5-5ced-a166-42cb35f2e335"
+          },
+          {
+            "name": "Avg Claim INR",
+            "expression": "AVERAGE('Claims'[ClaimedINR])",
+            "formatString": "₹#,##0",
+            "displayFolder": "03 Financial",
+            "lineageTag": "d5210e32-40cb-545b-9a17-31bc249abafd"
+          },
+          {
+            "name": "Claims MoM %",
+            "expression": "VAR PrevMonthClaims = CALCULATE([Total Claims], DATEADD(DimDate[Date], -1, MONTH)) RETURN DIVIDE([Total Claims] - PrevMonthClaims, PrevMonthClaims)",
+            "formatString": "+0.0%;-0.0%;0.0%",
+            "displayFolder": "04 Time Intelligence",
+            "lineageTag": "691381de-decf-585b-a206-58d55058bd0a"
+          },
+          {
+            "name": "Claims YTD",
+            "expression": "TOTALYTD([Total Claims], DimDate[Date])",
+            "formatString": "#,##0",
+            "displayFolder": "04 Time Intelligence",
+            "lineageTag": "3b48bed0-590a-5d60-8d2e-f158c5a17381"
+          },
+          {
+            "name": "Share of Claims %",
+            "expression": "DIVIDE([Total Claims], CALCULATE([Total Claims], ALLSELECTED('Claims')), 0)",
+            "formatString": "0.0%",
+            "displayFolder": "05 Context",
+            "lineageTag": "6a55ce8f-6f79-5700-be56-70fdb6eb4f84"
+          },
+          {
+            "name": "Rejection vs Portfolio (pp)",
+            "expression": "VAR PortfolioRate = CALCULATE([Rejection Rate %], ALL('Claims'[PolicyType], 'Claims'[State])) RETURN ([Rejection Rate %] - PortfolioRate) * 100",
+            "formatString": "+0.00;-0.00;0.00",
+            "displayFolder": "05 Context",
+            "lineageTag": "06a15658-b05e-558e-b745-254dad1d0d07"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "_Measures-Partition",
+            "mode": "import",
+            "source": {
+              "type": "calculated",
+              "expression": "DATATABLE(\"Value\", INTEGER, {{1}})"
+            }
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "d0f0016e-8099-5803-a987-c4ce976d4ab0",
+        "fromTable": "Claims",
+        "fromColumn": "ClaimDate",
+        "toTable": "DimDate",
+        "toColumn": "Date"
+      }
+    ],
+    "annotations": [
+      {
+        "name": "PBI_QueryOrder",
+        "value": "[\"Claims\"]"
+      },
+      {
+        "name": "__PBI_TimeIntelligenceEnabled",
+        "value": "0"
+      }
+    ]
+  }
+}

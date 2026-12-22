@@ -1,0 +1,166 @@
+// =============================================================================
+// measures.dax
+// Insurance Claims Analysis Dashboard — Power BI Semantic Model
+// Contains:
+//   - 1 Calculated Date Table (DimDate)
+//   - 18 Production DAX Measures organized into 5 Display Folders
+// Table assumed: 'Claims' (loaded from Claims.csv or SQL vw_claims_clean)
+// =============================================================================
+
+
+// -----------------------------------------------------------------------------
+// CALCULATED TABLE: DimDate (mark as Date Table on DimDate[Date])
+// -----------------------------------------------------------------------------
+DimDate =
+VAR MinDate = MIN ( 'Claims'[ClaimDate] )
+VAR MaxDate = MAX ( 'Claims'[ClaimDate] )
+RETURN
+ADDCOLUMNS (
+    CALENDAR ( DATE ( YEAR ( MinDate ), 1, 1 ), DATE ( YEAR ( MaxDate ), 12, 31 ) ),
+    "Year",          YEAR ( [Date] ),
+    "MonthNum",      MONTH ( [Date] ),
+    "MonthName",     FORMAT ( [Date], "MMM" ),
+    "MonthFull",     FORMAT ( [Date], "MMMM" ),
+    "YearMonth",     FORMAT ( [Date], "YYYY-MM" ),
+    "YearMonthSort", YEAR ( [Date] ) * 100 + MONTH ( [Date] ),
+    "Quarter",       "Q" & QUARTER ( [Date] ),
+    "YearQuarter",   YEAR ( [Date] ) & " Q" & QUARTER ( [Date] ),
+    "DayOfWeek",     FORMAT ( [Date], "ddd" ),
+    "IsWeekend",     IF ( WEEKDAY ( [Date], 2 ) >= 6, "Weekend", "Weekday" )
+)
+
+
+// -----------------------------------------------------------------------------
+// FOLDER: 01 Volume Measures
+// -----------------------------------------------------------------------------
+
+// 1. Total Claims
+// Display Folder: 01 Volume | Format: #,##0
+Total Claims =
+COUNTROWS ( 'Claims' )
+
+// 2. Paid Claims
+// Display Folder: 01 Volume | Format: #,##0
+Paid Claims =
+CALCULATE ( [Total Claims], 'Claims'[Status] = "Paid" )
+
+// 3. Rejected Claims
+// Display Folder: 01 Volume | Format: #,##0
+Rejected Claims =
+CALCULATE ( [Total Claims], 'Claims'[Status] = "Rejected" )
+
+// 4. Pending Claims
+// Display Folder: 01 Volume | Format: #,##0
+Pending Claims =
+CALCULATE ( [Total Claims], 'Claims'[Status] = "Pending" )
+
+// 5. Resolved Claims (Paid + Rejected; excludes open Pending backlog)
+// Display Folder: 01 Volume | Format: #,##0
+Resolved Claims =
+[Paid Claims] + [Rejected Claims]
+
+
+// -----------------------------------------------------------------------------
+// FOLDER: 02 Rate Measures
+// -----------------------------------------------------------------------------
+
+// 6. Rejection Rate % (All Claims)
+// Display Folder: 02 Rates | Format: 0.00%
+Rejection Rate % =
+DIVIDE ( [Rejected Claims], [Total Claims], 0 )
+
+// 7. Rejection Rate % (Resolved Only — avoids year-end pending distortion)
+// Display Folder: 02 Rates | Format: 0.00%
+Rejection Rate (Resolved) % =
+DIVIDE ( [Rejected Claims], [Resolved Claims], 0 )
+
+// 8. Approval Rate % (Resolved Only)
+// Display Folder: 02 Rates | Format: 0.00%
+Approval Rate (Resolved) % =
+DIVIDE ( [Paid Claims], [Resolved Claims], 0 )
+
+// 9. Pending Rate %
+// Display Folder: 02 Rates | Format: 0.00%
+Pending Rate % =
+DIVIDE ( [Pending Claims], [Total Claims], 0 )
+
+
+// -----------------------------------------------------------------------------
+// FOLDER: 03 Financial Measures (INR)
+// -----------------------------------------------------------------------------
+
+// 10. Total Claimed (INR)
+// Display Folder: 03 Financial | Format: ₹#,##0
+Total Claimed INR =
+SUM ( 'Claims'[ClaimedINR] )
+
+// 11. Total Paid (INR)
+// Display Folder: 03 Financial | Format: ₹#,##0
+Total Paid INR =
+SUM ( 'Claims'[PaidINR] )
+
+// 12. Pending Exposure (INR) — Claimed value locked in open Pending claims
+// Display Folder: 03 Financial | Format: ₹#,##0
+Pending Exposure INR =
+CALCULATE ( [Total Claimed INR], 'Claims'[Status] = "Pending" )
+
+// 13. Rejected Value (INR) — Total Claimed value of rejected claims
+// Display Folder: 03 Financial | Format: ₹#,##0
+Rejected Value INR =
+CALCULATE ( [Total Claimed INR], 'Claims'[Status] = "Rejected" )
+
+// 14. Overall Payout Ratio % (Total Paid / Total Claimed across all statuses)
+// Display Folder: 03 Financial | Format: 0.00%
+Payout Ratio % =
+DIVIDE ( [Total Paid INR], [Total Claimed INR], 0 )
+
+// 15. Settlement Ratio % (Paid Claims Only: PaidINR / ClaimedINR for Paid rows)
+// Display Folder: 03 Financial | Format: 0.00%
+Paid Settlement Ratio % =
+VAR PaidClaimed =
+    CALCULATE ( [Total Claimed INR], 'Claims'[Status] = "Paid" )
+RETURN
+    DIVIDE ( [Total Paid INR], PaidClaimed, 0 )
+
+// 16. Average Claim Amount (INR)
+// Display Folder: 03 Financial | Format: ₹#,##0
+Avg Claim INR =
+AVERAGE ( 'Claims'[ClaimedINR] )
+
+
+// -----------------------------------------------------------------------------
+// FOLDER: 04 Time Intelligence
+// -----------------------------------------------------------------------------
+
+// 17. MoM Claim Volume Change %
+// Display Folder: 04 Time Intelligence | Format: +0.0%;-0.0%;0.0%
+Claims MoM % =
+VAR PrevMonthClaims =
+    CALCULATE ( [Total Claims], DATEADD ( DimDate[Date], -1, MONTH ) )
+RETURN
+    DIVIDE ( [Total Claims] - PrevMonthClaims, PrevMonthClaims )
+
+// 18. Running Total Claims (YTD)
+// Display Folder: 04 Time Intelligence | Format: #,##0
+Claims YTD =
+TOTALYTD ( [Total Claims], DimDate[Date] )
+
+
+// -----------------------------------------------------------------------------
+// BONUS: Dynamic KPI Subtitle / Context Measures (05 Context)
+// -----------------------------------------------------------------------------
+
+// Share of Total Claims % (respects outer slicers gracefully)
+Share of Claims % =
+DIVIDE (
+    [Total Claims],
+    CALCULATE ( [Total Claims], ALLSELECTED ( 'Claims' ) ),
+    0
+)
+
+// Rejection Rate vs Portfolio Average (percentage points delta)
+Rejection vs Portfolio (pp) =
+VAR PortfolioRate =
+    CALCULATE ( [Rejection Rate %], ALL ( 'Claims'[PolicyType], 'Claims'[State] ) )
+RETURN
+    ( [Rejection Rate %] - PortfolioRate ) * 100
